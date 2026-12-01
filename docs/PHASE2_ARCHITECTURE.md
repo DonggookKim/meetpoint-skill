@@ -1,6 +1,6 @@
 # Phase 2 — target-oriented MeetPoint
 
-Status: development draft, stacked on the attributed subway-etl snapshot PR #9.
+Status: integrated in v0.2.0 (PRs #9–#12, #14–#18); search quality and installed Plugin acceptance remain ongoing.
 
 ## Scope and invariants
 
@@ -79,8 +79,7 @@ not proof of absence. Keep commercial and travel assessments separate.
 
 ## Delivery
 
-Stack PRs with each child based on the previous head branch. Do not merge into
-main during Phase 2 development. Keep legacy fixtures, invocation and tests.
+Stack PRs with each child based on the previous head branch. Merge into main only after user-approved integration review. Keep legacy fixtures, invocation and tests.
 Regenerate runtime manifest after script/asset changes. Preserve verified direct
 file restoration and validate a compressed runtime bundle independently.
 Package only the plugin manifest and skill directory for personal installation

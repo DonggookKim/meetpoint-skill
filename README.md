@@ -1,56 +1,132 @@
-# meetpoint-skill
+# MeetPoint
 
-An AI agent skill for finding fair and efficient meeting areas and venues using multiple origins, transportation modes, and real travel times.
+A Skills-only ChatGPT Plugin for finding fair and efficient meeting areas from multiple origins.
 
-**Status:** v0.2.0-preview.1, Phase 2 Provider integration review. Target Catalog A–D, experimental Seoul graph, S1 Meeting Regions and separate native-web commercial evidence. Installed preview integration and mobile acceptance remain pending.
+**Current version: v0.2.0 — Phase 2 Provider integration.** The target-oriented engine, six Provider roles, A–D search, meeting region generation and native-web commercial evidence are integrated. Developer CI and original runtime restoration have been validated; installed v0.2.0 web/mobile acceptance and public Plugin distribution are not yet verified.
 
-See [Phase 0 acceptance plan](docs/PHASE0_CHATGPT_TEST.md). The package includes a minimal offline Python probe plus the Phase 1 engine. Geometry supports A/B/C; static six-station transit supports C/D; native web evidence supports sampled A/C. Unsupported methods are explicit. It is not a production route recommendation tool. See [input contract](skills/meetpoint/references/input.md). Initial providers are native ChatGPT web search (A) and bundled static data (B); no external plugin, API key, MCP server or user-side CLI is required by the prototype.
+## What MeetPoint does
 
-## Goal
+- Accept multiple participant origins and travel modes, preserving original locations.
+- Discover destination Targets (such as physical subway stations) and acquire comparable movement costs.
+- Search for fair meeting candidates using four complementary methods, with explicit support and coverage status.
+- Generate configurable straight-line meeting regions around shortlisted Targets and deduplicate by Target ID.
+- Collect native ChatGPT web evidence about restaurants, cafes or other relevant facilities in selected regions. Travel ranking and commercial evidence remain separate.
 
-Given N participant origins, find one or more practical meeting areas that balance travel fairness and efficiency, then optionally recommend venues satisfying the user's preferences. Distribute the solution for **ChatGPT**, not a user-side CLI. Phase 1 returns multiple candidate meeting regions; venue recommendations are a later extension. End users must not need to obtain API keys, install a CLI, or configure local credentials. Avoid a custom hosted routing service initially. Public plugin packaging and ChatGPT runtime support require validation.
+The objective is destination selection, not building a routing engine. MeetPoint reuses existing data and libraries and does not require a user API key, external Plugin, MCP server, hosted service, Work mode or user-side CLI.
 
-## Problem definition
+## Example requests
 
-For candidate destination x and participant i, let d_i(x) be the cost returned by a Distance Provider. The original objective is minimizing the population standard deviation of these costs. Also evaluate mean cost and maximum individual cost independently, since minimizing deviation alone can select a distant but equally inconvenient location.
+- "홍대입구역, 강남역, 정자역에서 지하철로 출발하는 세 사람의 약속 장소 후보를 추천해 줘."
+- "서울역, 잠실역, 수원역에서 출발할 때 이동비용이 공평한 지역과 주변 음식점·카페 근거를 비교해 줘."
+- Compare supplied custom destinations by straight-line distance, or by explicitly sourced comparable route observations when available.
 
-- Base problem: straight-line geographic distance.
-- Extensions: public transit, driving, walking, participant-specific mixed modes, and venue search within recommended areas.
-- Use distance in meters for the geometric problem; use door-to-door duration in seconds as the common cost when comparing travel modes. Do not mix distance and time in one objective.
-- Preserve multiple near-optimal areas and report trade-offs (fairest, fastest, minimax, balanced). Exact weighting, search bounds and area thresholds remain open.
-- Re-evaluate actual venue coordinates; no global optimum claim without an exhaustive or otherwise justified search.
+These are candidate-region recommendations, not verified live itineraries, reservations or final venue rankings.
 
-## Design principles
+## Architecture
 
-- **Skill-first:** The agent interprets natural language and selects available mapping tools; reuse vetted datasets and libraries in development; runtime uses only native ChatGPT web/Python, not external Plugins or MCP.
-- **Deterministic-first:** Use executable scripts for geometry, matrix validation, scoring, ranking, region extraction and other repeatable computation. Avoid spending LLM tokens on numerical calculations or sending full route payloads to the model.
-- **Reuse existing algorithms:** Evaluate established optimal meeting point, equitable facility location, Pareto and aggregate nearest-neighbor methods and compatible open-source implementations before writing new algorithms.
-- **Provider-independent:** Keep travel-time acquisition separate from optimization and venue search. Allow providers to vary by mode and region.
-- **Evidence and uncertainty:** Record provider, mode, query time, requested travel time, units and missing/unreachable status. Never invent travel times or silently substitute straight-line estimates for real routes.
-- **Cost and privacy:** Prefer authorized batch queries and permitted caching. Do not publish private origins, API keys or restricted provider data.
+```text
+User input
+  -> Origin Provider + Target Provider
+  -> Distance Provider / Graph Provider
+  -> A–D Target search + common Evaluation / Ranking
+  -> Target deduplication
+  -> Meeting Region Provider
+  -> Commercial Area Provider
+  -> Method-labeled candidates + independent commercial evidence
+```
 
-## Initial roadmap
+| Provider | Responsibility | Initial implementation |
+| --- | --- | --- |
+| Origin | Original origin and network access points | DirectOriginProvider |
+| Target | Candidate catalog | StationTargetProvider, CustomTargetProvider |
+| Distance | Comparable movement costs | GeometryProvider, EvidenceProvider, GraphDistanceProvider |
+| Graph | Network, weights and target mapping | StaticTransitGraphProvider |
+| Meeting Region | Spatial boundary around a selected Target | TargetBufferProvider (S1) |
+| Commercial Area | Source-linked observations and coverage | WebCommercialAreaProvider |
 
-0. Validate Skills-only Plugin packaging, bundled data and deterministic Python execution in ordinary ChatGPT web/mobile. See the Phase 0 acceptance plan.
-1. Validate native web-assisted and static keyless Distance Providers in ChatGPT (not merely a developer CLI); reject required user-supplied API keys and external plugin dependencies.
-2. Define normalized inputs, outputs and provider capability contract.
-3. Evaluate and reuse all four candidate search methods (A–D), with shared deterministic scoring and explicit method availability; implement scoring with fixtures.
-4. Validate candidate search with real routes and quantify API calls, latency and token usage.
-5. Package and validate region recommendations in ChatGPT. Add venue lookup and final route re-scoring in a later phase.
+Contracts, catalogs, ranking, orchestration and runtime restoration are separate from the Provider roles. A station catalog is shared data, and physical stations are distinct from station-line graph nodes. A nonstation origin is not silently moved to the nearest station.
 
-## References to evaluate
+See [Phase 2 architecture](docs/PHASE2_ARCHITECTURE.md) and [runtime input contract](skills/meetpoint/references/input.md).
 
-- [Halfway](https://github.com/georgebastille/halfway-app) — transit graph and fairness/efficiency trade-offs.
-- [rendezvous-mcp](https://github.com/forgesworn/rendezvous-mcp) — meeting venue and routing tool interface.
-- [r5py](https://r5py.readthedocs.io/) — travel-time matrix generation.
-- [Mapbox Agent Skills](https://github.com/mapbox/mapbox-agent-skills) — geospatial agent tool use.
+## Search and scoring
 
-Provider selection, deployment compatibility and third-party licenses must be validated before adoption. See [Distance Provider research](docs/DISTANCE_PROVIDERS.md) and [Region search algorithm candidates](docs/REGION_SEARCH.md).
+| Method | Phase 2 behavior |
+| --- | --- |
+| A — Exhaustive | Evaluate every Target in the supplied finite catalog |
+| B — Hierarchical | Independently refine spatial candidate groups within a logical evaluation budget |
+| C — Reachability intersection | Find discrete Targets within every participant's cost limit |
+| D — Transport graph | Intersect graph-reachable Target groups using existing shortest-path results |
 
-## Standard Chat runtime
+A/B/D use a shared reference mean cap (default 20% slack over the initial sample minimum; explicit cap and post-hoc exhaustive benchmark are also supported). Rank eligible complete cost vectors by population standard deviation, then mean, maximum and stable Target ID. C has an independent reachability threshold. Meters and seconds or incompatible time bases are never mixed.
 
-Installed plugin files may not be mounted in native Python. The verified text restoration workflow in [runtime restore](skills/meetpoint/references/runtime-restore.md) uses original installed resources, no MCP or extra plugin. See [experiment and retest](docs/CHATGPT_RUNTIME_RESTORE.md). After changing scripts/assets, run `python tools/build_runtime_manifest.py` and tests before packaging. Do not substitute regenerated source for exact restored code.
+The same cache and NetworkX shortest paths can be reused across methods. B executes before A and never uses A's exhaustive results for discovery. Its initial sample size (32), total evaluation budget (256) and recall are experimental. A and D may produce identical results. Unsupported methods are reported explicitly. No continuous isochrone or global optimum beyond the declared domain is claimed.
 
-## Phase 2 target workflow
+| Workflow | A | B | C | D |
+| --- | --- | --- | --- | --- |
+| Phase 2 Seoul station graph | Yes | Bounded | Yes | Yes |
+| Phase 2 custom Targets + geometry | Yes | Bounded | Yes | No |
+| Phase 2 fixed native-web route evidence | Evidence-dependent | No | Evidence-dependent | No |
+| Legacy geometry lattice | Yes | Yes | Yes | No |
+| Legacy fixed web evidence | Evidence-dependent | No | Evidence-dependent | No |
+| Legacy six-station illustrative transit | No | No | Yes | Yes |
 
-See [architecture](docs/PHASE2_ARCHITECTURE.md), [finite search](docs/TARGET_SEARCH.md), [meeting regions](docs/MEETING_REGIONS.md), [commercial evidence](docs/COMMERCIAL_AREAS.md), and the [updated input contract](skills/meetpoint/references/input.md). All Phase 1 invocations remain supported. Issue #13 performance work remains separate. The package preview CI builds the verified runtime bundle and exports integration JSON separately from the direct-root installable artifact. No live commercial data is bundled.
+See [finite target search](docs/TARGET_SEARCH.md), [distance contract](docs/DISTANCE_CONTRACT.md) and [search research](docs/REGION_SEARCH.md).
+
+## Transit data and limitations
+
+The Seoul-area snapshot is attributed to [subway-etl](https://github.com/minseok852/subway-etl), upstream commit `94d33a0e809f9afbd2f7c3829e88acbae1ca8e6a`: 801 station-line nodes, 1,900 directed edges, 25 lines and 659 provisional physical station groups. The intended refresh cycle is semiannual (June/December). NetworkX multi-source Dijkstra computes paths once per participant.
+
+- `raw`: original graph edge weights.
+- `adjusted` (default): remove the subjective 180-second ordinary-transfer penalty, retaining other estimated ride, transfer walking and waiting costs; shared-platform transfers are unchanged.
+- Both are experimental static graph costs, not current door-to-door trip times. Initial boarding wait, access/egress, service changes and live delays are not modeled.
+- Graph mode currently requires explicit supported transit-station origins. For other origins/modes use compatible actual web evidence or separate straight-line analysis, not inferred route times.
+
+See [snapshot provenance and limitations](data/transit/kr-seoul/README.md).
+
+## Meeting regions and commercial evidence
+
+S1 uses a configurable 500 m straight-line radius (not walking distance). Identical Targets are deduplicated while preserving every method/rank membership. S2–S5 remain future work.
+
+The orchestrator creates a bounded commercial search plan (default eight unique regions). ChatGPT searches only selected regions, reuses matching results and passes source-linked observations to the original Python engine. No direct Python HTTP calls or bundled operational commercial dataset. Evidence is `ok`, `partial` or `unknown`; unverified coordinates are not asserted to be inside the region. Search hits are not an inventory. Commercial weighting, suitability scoring and venue-level route rescoring are not finalized.
+
+See [meeting regions](docs/MEETING_REGIONS.md) and [commercial evidence](docs/COMMERCIAL_AREAS.md).
+
+## Installation and runtime
+
+The intended personal Plugin ZIP contains `plugin.json` and `skills/meetpoint/SKILL.md` at their direct-root paths, plus the skill scripts, assets, references and generated verified bundle. Download a built Plugin artifact rather than the generic GitHub source archive. Developer packaging instructions:
+
+```bash
+python tools/build_runtime_manifest.py --check
+python -m unittest discover -s tests -v
+mkdir -p dist/meetpoint
+cp -a plugin.json skills dist/meetpoint/
+find dist/meetpoint -type d -name __pycache__ -prune -exec rm -rf {} +
+python tools/build_runtime_bundle.py --output-dir dist/meetpoint/skills/meetpoint/references
+(cd dist/meetpoint && zip -r ../meetpoint.zip plugin.json skills)
+```
+
+Developer tests require Python and NetworkX; end users do not run these commands. Installed files may not be directly mounted in native Python. Use the [verified compressed bundle](skills/meetpoint/references/runtime-bundle-restore.md) by default, or [raw restoration](skills/meetpoint/references/runtime-restore.md) for debugging. Verify the manifest and selected profile; never substitute reconstructed algorithms. The graph runtime requires NetworkX to be available in native Python.
+
+## Validation baseline
+
+The Phase 2 integration stack (#14–#18) passed 61 developer tests, including legacy regression, graph scenarios, structured errors, custom Target fixtures and raw/bundle restoration. [Integration CI](https://github.com/DonggookKim/meetpoint-skill/actions/runs/46608142800) and [packaging CI](https://github.com/DonggookKim/meetpoint-skill/actions/runs/46608132835) record the preview baseline; installed release acceptance is separate.
+
+| Scenario | A/D top Target | B Top-5 recall | A/D complete | B evaluated |
+| --- | --- | --- | --- | --- |
+| Hongdae Entrance / Gangnam / Jeongja (raw) | Oksu | 60% | 659/659 | 256 |
+| Hongdae Entrance / Gangnam / Jeongja (adjusted) | Oksu | 60% | 659/659 | 256 |
+| Seoul / Jamsil / Suwon (adjusted) | Gwacheon | 100% | 659/659 | 256 |
+
+These are benchmark-mode static graph results, not real trip-duration estimates. Three shortest-path computations per scenario are reused. The reduced logical B evaluations do not imply an equivalent routing speedup.
+
+## Roadmap
+
+- [#19 — Continuous Target search quality](https://github.com/DonggookKim/meetpoint-skill/issues/19): improve candidate discovery, shared reference calibration and quality/cost benchmarking against exhaustive search.
+- [#13 — Runtime performance](https://github.com/DonggookKim/meetpoint-skill/issues/13): cold-start bundle delivery and Instant/Free compatibility; separate from Provider development.
+- Validate installed v0.2.0 in ordinary ChatGPT web/mobile; develop on High and improve Instant reliability, verify Free separately.
+- Expand catalog/Provider coverage and access-point routing; investigate S2–S5 and evidence-based commercial suitability without arbitrary weighting.
+- [#1 — Alternative search research](https://github.com/DonggookKim/meetpoint-skill/issues/1): deferred until justified by benchmark evidence.
+
+## Research references
+
+[Distance Provider research](docs/DISTANCE_PROVIDERS.md) and [Region search candidates](docs/REGION_SEARCH.md) retain prior investigations, including Halfway, rendezvous-mcp, r5py and Mapbox Agent Skills. External projects are research references, not mandatory runtime dependencies.
