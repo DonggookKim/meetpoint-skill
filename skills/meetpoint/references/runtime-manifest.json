@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "files": {
+    "assets/sinbundang-demo-coordinates.json": {
+      "bytes": 440,
+      "sha256": "f79446b614ffdcab74154c72c587a91d7cb0425ad921af5c83630fdf8963860a"
+    },
+    "assets/sinbundang-demo.json": {
+      "bytes": 612,
+      "sha256": "2fc7e9da02c15ef0e650ba9076eddfa021f3e6e4764817653a4a382811d789cb"
+    },
+    "scripts/core.py": {
+      "bytes": 6206,
+      "sha256": "403c6900499c58c49f3c2818dd3152dadbab40c3e940ed59d18a21484320a271"
+    },
+    "scripts/graph.py": {
+      "bytes": 3928,
+      "sha256": "b1d83046cebd077b75b30fda14f8f30cf5a3b1861c58b8de5a34a70566438549"
+    },
+    "scripts/grid.py": {
+      "bytes": 722,
+      "sha256": "c31a9d62d511d0e2de156a9cce45f323d02bfa12ab535b8b501a8212a6ad78da"
+    },
+    "scripts/hierarchical.py": {
+      "bytes": 2740,
+      "sha256": "c4e551bbd81cf2c832a9cdcf55a6c5f81ffa2dd39b8e6aa57b813e80a5ab254f"
+    },
+    "scripts/isochrone.py": {
+      "bytes": 1535,
+      "sha256": "7b670f549bb87a4bf86317b56e76b0126e864e6c5d2a30d57e6bd3fb61ad1cc1"
+    },
+    "scripts/meetpoint.py": {
+      "bytes": 2824,
+      "sha256": "14c07d184ffd724dfe37f3dd57517db75fa176edfa38958fd52fa6a81e2687aa"
+    },
+    "scripts/smoke.py": {
+      "bytes": 2691,
+      "sha256": "8eddcb3da2e1e491a1b4539fe811d354530ce3fe069bea4f0b0d155b5e03eb4d"
+    },
+    "scripts/spatial.py": {
+      "bytes": 3381,
+      "sha256": "5b194d3ce842fca8baf17ded358532e990129430267715428b3544c268853d5b"
+    }
+  },
+  "profiles": {
+    "smoke": [
+      "assets/sinbundang-demo.json",
+      "scripts/smoke.py"
+    ],
+    "engine": [
+      "scripts/core.py",
+      "scripts/graph.py",
+      "scripts/grid.py",
+      "scripts/hierarchical.py",
+      "scripts/isochrone.py",
+      "scripts/meetpoint.py",
+      "scripts/smoke.py",
+      "scripts/spatial.py"
+    ],
+    "static_transit": [
+      "assets/sinbundang-demo-coordinates.json",
+      "assets/sinbundang-demo.json",
+      "scripts/core.py",
+      "scripts/graph.py",
+      "scripts/grid.py",
+      "scripts/hierarchical.py",
+      "scripts/isochrone.py",
+      "scripts/meetpoint.py",
+      "scripts/smoke.py",
+      "scripts/spatial.py"
+    ]
+  }
+}
