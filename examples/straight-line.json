@@ -1,0 +1,5 @@
+{
+  "provider":"geometry",
+  "origins":[{"id":"gangnam","lat":37.4979,"lon":127.0276,"mode":"straight"},{"id":"jeongja","lat":37.3674984,"lon":127.108454,"mode":"straight"}],
+  "step_m":1000,"margin_m":2000,"mean_slack":0.2
+}
