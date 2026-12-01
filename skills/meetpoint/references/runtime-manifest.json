@@ -45,6 +45,10 @@
       "bytes": 1535,
       "sha256": "7b670f549bb87a4bf86317b56e76b0126e864e6c5d2a30d57e6bd3fb61ad1cc1"
     },
+    "scripts/meeting_regions.py": {
+      "bytes": 2343,
+      "sha256": "144f3fe5abd2c2bffa4def38837ed2065263afc5f9d26f33e3dac8c33b2fb2d2"
+    },
     "scripts/meetpoint.py": {
       "bytes": 2824,
       "sha256": "14c07d184ffd724dfe37f3dd57517db75fa176edfa38958fd52fa6a81e2687aa"
@@ -78,6 +82,7 @@
       "scripts/grid.py",
       "scripts/hierarchical.py",
       "scripts/isochrone.py",
+      "scripts/meeting_regions.py",
       "scripts/meetpoint.py",
       "scripts/smoke.py",
       "scripts/spatial.py",
@@ -91,6 +96,7 @@
       "scripts/grid.py",
       "scripts/hierarchical.py",
       "scripts/isochrone.py",
+      "scripts/meeting_regions.py",
       "scripts/meetpoint.py",
       "scripts/smoke.py",
       "scripts/spatial.py",
@@ -106,6 +112,7 @@
       "scripts/grid.py",
       "scripts/hierarchical.py",
       "scripts/isochrone.py",
+      "scripts/meeting_regions.py",
       "scripts/meetpoint.py",
       "scripts/smoke.py",
       "scripts/spatial.py",
