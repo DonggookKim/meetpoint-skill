@@ -1,0 +1,24 @@
+{
+  "name": "meetpoint-python-demo",
+  "main": "src/main.py",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "python_workers"
+  ],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "rules": [
+    {
+      "type": "Data",
+      "globs": [
+        "**/*.csv",
+        "**/assets/*.json",
+        "**/runtime-manifest.json"
+      ],
+      "fallthrough": true
+    }
+  ]
+}

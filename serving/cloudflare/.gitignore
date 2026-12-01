@@ -1,0 +1,11 @@
+/src/scripts/
+/src/assets/
+/src/runtime-manifest.json
+/src/source-commit.txt
+/.venv/
+/.wrangler/
+/python_modules/
+/__pycache__/
+**/__pycache__/
+/results/
+/local.json
