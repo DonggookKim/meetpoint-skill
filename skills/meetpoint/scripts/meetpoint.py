@@ -7,6 +7,7 @@ from core import parse_origins, GeometryProvider, EvidenceProvider, Evaluation, 
 from spatial import Lattice
 from grid import grid_search
 from hierarchical import hierarchical_search
+from isochrone import isochrone_search
 
 def run(request):
     origins = parse_origins(request["origins"])
@@ -23,8 +24,9 @@ def run(request):
         return {"provider":provider_name,"candidates":[lattice.point(k).__dict__ for k in lattice.keys()]}
     a,rows = grid_search(e,lattice,request.get("mean_slack",0.2))
     b = hierarchical_search(e,lattice,rows,request.get("mean_slack",0.2),request.get("refinement_budget",256))
+    c = isochrone_search(e,lattice,rows,request.get("max_cost"),request.get("mean_slack",0.2))
     return {"provider":provider_name,"origins":[o.point.id for o in origins],"unit":provider.unit,
-            "methods":[a,b,*[result(m,"not_implemented") for m in "CD"]],
+            "methods":[a,b,c,result("D","not_implemented")],
             "unique_evaluations":len(e.cache)}
 
 def main():
