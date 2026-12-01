@@ -77,6 +77,9 @@ class CommercialEvidence:
     observations: Tuple[Mapping[str, Any], ...] = ()
     sources: Tuple[str, ...] = ()
     assessment: str = "unknown"
+    coverage: Mapping[str, Any] = field(default_factory=dict)
+    evidence_kind: str = "web"
+    purpose: str = "general meeting"
 
 
 class OriginProvider(Protocol):
