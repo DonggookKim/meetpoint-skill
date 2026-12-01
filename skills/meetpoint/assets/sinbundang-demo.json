@@ -1,0 +1,7 @@
+{
+  "dataset_id": "sinbundang-six-station-demo-v1",
+  "description": "Illustrative running-time fixture from the project's earlier simplified example; not an authoritative timetable. Symmetric edges; no access, waiting or transfers.",
+  "stations": ["강남역", "양재역", "양재시민의숲역", "청계산입구역", "판교역", "정자역"],
+  "origins": ["강남역", "정자역"],
+  "edges": [["강남역", "양재역", 120], ["양재역", "양재시민의숲역", 180], ["양재시민의숲역", "청계산입구역", 180], ["청계산입구역", "판교역", 360], ["판교역", "정자역", 180]]
+}
