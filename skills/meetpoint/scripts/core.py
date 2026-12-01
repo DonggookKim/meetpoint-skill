@@ -67,23 +67,35 @@ def parse_origins(items):
 
 
 @dataclass(frozen=True)
+class ProviderCapabilities:
+    discrete_targets: bool = True
+    arbitrary_coordinates: bool = False
+    adaptive_queries: bool = False
+    batch_evaluation: bool = False
+    transport_graph: bool = False
+    continuous_isochrone: bool = False
+
+
+@dataclass(frozen=True)
 class Cost:
     value: Optional[float]
     unit: str
     status: str
     source: str
     time_basis: str
+    estimated: Optional[bool] = None
 
 
 class GeometryProvider:
     unit = "m"
     arbitrary = True
     name = "geometry"
+    capabilities = ProviderCapabilities(arbitrary_coordinates=True, adaptive_queries=True)
 
     def cost(self, origin, target):
         if origin.mode != "straight":
             return Cost(None, self.unit, "unsupported", self.name, "none")
-        return Cost(haversine(origin.point.xy, target.xy), self.unit, "ok", self.name, "none")
+        return Cost(haversine(origin.point.xy, target.xy), self.unit, "ok", self.name, "none", estimated=False)
 
 
 class EvidenceProvider:
@@ -91,6 +103,7 @@ class EvidenceProvider:
     unit = "s"
     arbitrary = False
     name = "native_web_evidence"
+    capabilities = ProviderCapabilities()
 
     def __init__(self, origins, rows, time_basis):
         if not isinstance(time_basis, str) or not time_basis.strip():
@@ -117,7 +130,10 @@ class EvidenceProvider:
             key = (origin.point.id, target.id)
             if key in self.rows:
                 raise ValueError("duplicate evidence")
-            self.rows[key] = (target, Cost(value, self.unit, status, source, time_basis))
+            estimated = row.get("estimated")
+            if estimated is not None and not isinstance(estimated, bool):
+                raise ValueError("estimated must be boolean or null")
+            self.rows[key] = (target, Cost(value, self.unit, status, source, time_basis, estimated))
 
     def cost(self, origin, target):
         row = self.rows.get((origin.point.id, target.id))
@@ -136,6 +152,7 @@ class Evaluation:
         if (all(o.mode == "straight" for o in origins)) != (provider.unit == "m"):
             raise ValueError("provider cost unit incompatible with modes")
         self.cache = {}
+        self.time_basis = None
 
     def evaluate(self, target):
         key = (target.id, target.xy, target.station)
@@ -146,6 +163,10 @@ class Evaluation:
             row = {"point": target.__dict__, "unit": self.provider.unit,
                    "costs": [c.__dict__ for c in costs]}
             if all(c.status == "ok" and c.value is not None for c in costs):
+                bases = {c.time_basis for c in costs}
+                if len(bases) != 1 or (self.time_basis is not None and self.time_basis not in bases):
+                    raise ValueError("mixed time bases")
+                self.time_basis = next(iter(bases))
                 values = [c.value for c in costs]
                 if any(number(v) < 0 for v in values):
                     raise ValueError("negative cost")
@@ -154,7 +175,7 @@ class Evaluation:
         return self.cache[key]
 
 
-def ranking(rows, mean_slack=0.2):
+def ranking(rows, mean_slack=0.2, *, mean_cap=None):
     """Fairness within configurable observed efficiency cap; retain all ties."""
     slack = number(mean_slack)
     if slack < 0:
@@ -162,7 +183,9 @@ def ranking(rows, mean_slack=0.2):
     feasible = [row for row in rows if "mean" in row]
     if not feasible:
         return []
-    cap = min(row["mean"] for row in feasible) * (1 + slack)
+    cap = min(row["mean"] for row in feasible) * (1 + slack) if mean_cap is None else number(mean_cap)
+    if cap < 0:
+        raise ValueError("negative mean cap")
     return sorted((r for r in feasible if r["mean"] <= cap + 1e-9),
                   key=lambda r: (r["sd"], r["mean"], r["maximum"], r["point"]["id"]))
 

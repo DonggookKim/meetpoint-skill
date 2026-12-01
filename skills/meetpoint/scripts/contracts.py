@@ -2,7 +2,20 @@
 from dataclasses import dataclass, field
 from typing import Any, Dict, Mapping, Optional, Protocol, Sequence, Tuple
 
-from core import Point, Origin, Cost
+from core import Point, Origin, Cost, ProviderCapabilities
+
+
+class ProviderError(ValueError):
+    """Stable machine-readable error without breaking ValueError callers."""
+
+    def __init__(self, code, message, **details):
+        super().__init__(message)
+        self.code = code
+        self.details = details
+
+    def as_dict(self):
+        return {"status": "error", "code": self.code, "reason": str(self),
+                "details": self.details}
 
 
 @dataclass(frozen=True)
@@ -49,16 +62,6 @@ class TargetCatalog:
 
 
 @dataclass(frozen=True)
-class ProviderCapabilities:
-    discrete_targets: bool = True
-    arbitrary_coordinates: bool = False
-    adaptive_queries: bool = False
-    batch_evaluation: bool = False
-    transport_graph: bool = False
-    continuous_isochrone: bool = False
-
-
-@dataclass(frozen=True)
 class MeetingRegion:
     region_id: str
     target_id: str
@@ -77,7 +80,8 @@ class CommercialEvidence:
 
 
 class OriginProvider(Protocol):
-    def resolve(self, origins: Sequence[Origin]) -> Sequence[ResolvedOrigin]: ...
+    def resolve(self, origins: Sequence[Origin],
+                selectors: Optional[Mapping[str, str]] = None) -> Sequence[ResolvedOrigin]: ...
 
 
 class TargetProvider(Protocol):
