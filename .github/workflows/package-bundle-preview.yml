@@ -1,7 +1,7 @@
 name: Package preview bundle
 on:
   push:
-    branches: ['phase2/runtime-bundle']
+    branches: ['phase2/runtime-bundle', 'phase2/integration-preview']
 permissions:
   contents: read
 jobs:
@@ -23,9 +23,17 @@ jobs:
           python tools/build_runtime_bundle.py --output-dir dist/meetpoint/skills/meetpoint/references
           test -f dist/meetpoint/skills/meetpoint/SKILL.md
           test -f dist/meetpoint/skills/meetpoint/references/runtime-bundle.b64.txt
+      - name: Generate actual integration results
+        run: python tools/run_phase2_validation.py --output-dir dist/validation
       - uses: actions/upload-artifact@v4
         with:
-          name: meetpoint-v0.1.2-bundle-preview
+          name: meetpoint-provider-preview
           path: dist/meetpoint/
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meetpoint-phase2-validation-results
+          path: dist/validation/
           retention-days: 30
           if-no-files-found: error

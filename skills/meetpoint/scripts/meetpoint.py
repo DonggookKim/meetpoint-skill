@@ -4,6 +4,7 @@ import json
 import sys
 from pathlib import Path
 from core import parse_origins, GeometryProvider, EvidenceProvider, Evaluation, result
+from contracts import ProviderError
 from spatial import Lattice
 from grid import grid_search
 from hierarchical import hierarchical_search
@@ -11,6 +12,12 @@ from isochrone import isochrone_search
 from graph import StaticTransitProvider, graph_search, graph_isochrone
 
 def run(request):
+    workflow = request.get("workflow")
+    if workflow == "target_catalog" or request.get("provider") == "subway_etl_graph":
+        from phase2_orchestrator import run as run_phase2
+        return run_phase2(request)
+    if workflow not in (None, "legacy"):
+        raise ValueError("unknown workflow")
     origins = parse_origins(request["origins"])
     provider_name = request.get("provider","geometry")
     if provider_name == "geometry":
@@ -47,6 +54,9 @@ def main():
     try:
         req=json.loads(args.input.read_text(encoding="utf-8")) if args.input else json.load(sys.stdin)
         print(json.dumps(run(req),ensure_ascii=False,allow_nan=False))
+    except ProviderError as exc:
+        print(json.dumps(exc.as_dict(),ensure_ascii=False))
+        return 2
     except (ValueError,KeyError,TypeError,OSError) as exc:
         print(json.dumps({"status":"error","reason":str(exc)},ensure_ascii=False))
         return 2
