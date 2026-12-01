@@ -21,9 +21,13 @@
       "bytes": 612,
       "sha256": "2fc7e9da02c15ef0e650ba9076eddfa021f3e6e4764817653a4a382811d789cb"
     },
+    "scripts/commercial_areas.py": {
+      "bytes": 7639,
+      "sha256": "7389beb8a0181eed83f775a9f132e1c58f26a0a6020c2e6cdacab8115d432610"
+    },
     "scripts/contracts.py": {
-      "bytes": 2929,
-      "sha256": "ca347a54531ea3e7daa26e351ac1f5808d5e0b8bda035d2b067959bff548163b"
+      "bytes": 3059,
+      "sha256": "3d800357e0f49930a53de8a1e4d9ce4619bd894593e8cba699742097fcb65ef4"
     },
     "scripts/core.py": {
       "bytes": 7282,
@@ -76,6 +80,7 @@
       "scripts/smoke.py"
     ],
     "engine": [
+      "scripts/commercial_areas.py",
       "scripts/contracts.py",
       "scripts/core.py",
       "scripts/graph.py",
@@ -90,6 +95,7 @@
       "scripts/target_search.py"
     ],
     "static_transit": [
+      "scripts/commercial_areas.py",
       "scripts/contracts.py",
       "scripts/core.py",
       "scripts/graph.py",
@@ -106,6 +112,7 @@
       "assets/sinbundang-demo-coordinates.json"
     ],
     "phase2": [
+      "scripts/commercial_areas.py",
       "scripts/contracts.py",
       "scripts/core.py",
       "scripts/graph.py",
