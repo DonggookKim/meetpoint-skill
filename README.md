@@ -2,7 +2,7 @@
 
 An AI agent skill for finding fair and efficient meeting areas and venues using multiple origins, transportation modes, and real travel times.
 
-**Status:** Phase 1 prototype: A–D search methods and keyless provider interfaces. ChatGPT installation and runtime acceptance are pending.
+**Status:** Phase 1 prototype: A–D search methods and keyless provider interfaces. Personal standard-chat smoke test succeeded via manual text restoration (user-reported); full-engine and mobile acceptance pending.
 
 See [Phase 0 acceptance plan](docs/PHASE0_CHATGPT_TEST.md). The package includes a minimal offline Python probe plus the Phase 1 engine. Geometry supports A/B/C; static six-station transit supports C/D; native web evidence supports sampled A/C. Unsupported methods are explicit. It is not a production route recommendation tool. See [input contract](skills/meetpoint/references/input.md). Initial providers are native ChatGPT web search (A) and bundled static data (B); no external plugin, API key, MCP server or user-side CLI is required by the prototype.
 
@@ -46,3 +46,7 @@ For candidate destination x and participant i, let d_i(x) be the cost returned b
 - [Mapbox Agent Skills](https://github.com/mapbox/mapbox-agent-skills) — geospatial agent tool use.
 
 Provider selection, deployment compatibility and third-party licenses must be validated before adoption. See [Distance Provider research](docs/DISTANCE_PROVIDERS.md) and [Region search algorithm candidates](docs/REGION_SEARCH.md).
+
+## Standard Chat runtime
+
+Installed plugin files may not be mounted in native Python. The verified text restoration workflow in [runtime restore](skills/meetpoint/references/runtime-restore.md) uses original installed resources, no MCP or extra plugin. See [experiment and retest](docs/CHATGPT_RUNTIME_RESTORE.md). After changing scripts/assets, run `python tools/build_runtime_manifest.py` and tests before packaging. Do not substitute regenerated source for exact restored code.
