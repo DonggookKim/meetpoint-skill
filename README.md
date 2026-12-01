@@ -6,7 +6,7 @@ An AI agent skill for finding fair and efficient meeting areas and venues using 
 
 ## Goal
 
-Given N participant origins, find one or more practical meeting areas that balance travel fairness and efficiency, then optionally recommend venues satisfying the user's preferences. Distribute the solution as an Agent Skill, with ChatGPT as the initial target; do not require a standalone app or a custom hosted routing service for the initial release.
+Given N participant origins, find one or more practical meeting areas that balance travel fairness and efficiency, then optionally recommend venues satisfying the user's preferences. Distribute the solution for **ChatGPT**, not a user-side CLI. Phase 1 returns multiple candidate meeting regions; venue recommendations are a later extension. End users must not need to obtain API keys, install a CLI, or configure local credentials. Avoid a custom hosted routing service initially. Public plugin packaging and ChatGPT runtime support require validation.
 
 ## Problem definition
 
@@ -29,11 +29,11 @@ For candidate destination x and participant i, let d_i(x) be the cost returned b
 
 ## Initial roadmap
 
-1. Survey and validate existing Distance Provider skills/plugins (particularly Korean public transit, walking and driving).
+1. Validate keyless Distance Providers in ChatGPT (not merely a developer CLI); reject required user-supplied API keys.
 2. Define normalized inputs, outputs and provider capability contract.
 3. Select/reuse established candidate search and multi-objective algorithms; implement deterministic scoring with fixtures.
 4. Validate candidate search with real routes and quantify API calls, latency and token usage.
-5. Add venue lookup and final route re-scoring; package and test the skill in supported agent environments.
+5. Package and validate region recommendations in ChatGPT. Add venue lookup and final route re-scoring in a later phase.
 
 ## References to evaluate
 
@@ -42,4 +42,4 @@ For candidate destination x and participant i, let d_i(x) be the cost returned b
 - [r5py](https://r5py.readthedocs.io/) — travel-time matrix generation.
 - [Mapbox Agent Skills](https://github.com/mapbox/mapbox-agent-skills) — geospatial agent tool use.
 
-Provider selection, deployment compatibility and third-party licenses must be validated before adoption. See [Distance Provider research](docs/DISTANCE_PROVIDERS.md) for the provider survey.
+Provider selection, deployment compatibility and third-party licenses must be validated before adoption. See [Distance Provider research](docs/DISTANCE_PROVIDERS.md) and [Region search algorithm candidates](docs/REGION_SEARCH.md).
