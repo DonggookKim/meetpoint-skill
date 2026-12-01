@@ -31,7 +31,7 @@ For candidate destination x and participant i, let d_i(x) be the cost returned b
 
 1. Validate keyless Distance Providers in ChatGPT (not merely a developer CLI); reject required user-supplied API keys.
 2. Define normalized inputs, outputs and provider capability contract.
-3. Select/reuse established candidate search and multi-objective algorithms; implement deterministic scoring with fixtures.
+3. Evaluate and reuse all four candidate search methods (A–D), with shared deterministic scoring and explicit method availability; implement scoring with fixtures.
 4. Validate candidate search with real routes and quantify API calls, latency and token usage.
 5. Package and validate region recommendations in ChatGPT. Add venue lookup and final route re-scoring in a later phase.
 
