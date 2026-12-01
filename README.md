@@ -1,0 +1,45 @@
+# meetpoint-skill
+
+An AI agent skill for finding fair and efficient meeting areas and venues using multiple origins, transportation modes, and real travel times.
+
+**Status:** Design / research. Not yet an installable or validated skill.
+
+## Goal
+
+Given N participant origins, find one or more practical meeting areas that balance travel fairness and efficiency, then optionally recommend venues satisfying the user's preferences. Distribute the solution as an Agent Skill, with ChatGPT as the initial target; do not require a standalone app or a custom hosted routing service for the initial release.
+
+## Problem definition
+
+For candidate destination x and participant i, let d_i(x) be the cost returned by a Distance Provider. The original objective is minimizing the population standard deviation of these costs. Also evaluate mean cost and maximum individual cost independently, since minimizing deviation alone can select a distant but equally inconvenient location.
+
+- Base problem: straight-line geographic distance.
+- Extensions: public transit, driving, walking, participant-specific mixed modes, and venue search within recommended areas.
+- Use distance in meters for the geometric problem; use door-to-door duration in seconds as the common cost when comparing travel modes. Do not mix distance and time in one objective.
+- Preserve multiple near-optimal areas and report trade-offs (fairest, fastest, minimax, balanced). Exact weighting, search bounds and area thresholds remain open.
+- Re-evaluate actual venue coordinates; no global optimum claim without an exhaustive or otherwise justified search.
+
+## Design principles
+
+- **Skill-first:** The agent interprets natural language and selects available mapping tools; prefer existing Skills, Plugins, MCP tools and supported APIs over building a routing engine.
+- **Deterministic-first:** Use executable scripts for geometry, matrix validation, scoring, ranking, region extraction and other repeatable computation. Avoid spending LLM tokens on numerical calculations or sending full route payloads to the model.
+- **Reuse existing algorithms:** Evaluate established optimal meeting point, equitable facility location, Pareto and aggregate nearest-neighbor methods and compatible open-source implementations before writing new algorithms.
+- **Provider-independent:** Keep travel-time acquisition separate from optimization and venue search. Allow providers to vary by mode and region.
+- **Evidence and uncertainty:** Record provider, mode, query time, requested travel time, units and missing/unreachable status. Never invent travel times or silently substitute straight-line estimates for real routes.
+- **Cost and privacy:** Prefer authorized batch queries and permitted caching. Do not publish private origins, API keys or restricted provider data.
+
+## Initial roadmap
+
+1. Survey and validate existing Distance Provider skills/plugins (particularly Korean public transit, walking and driving).
+2. Define normalized inputs, outputs and provider capability contract.
+3. Select/reuse established candidate search and multi-objective algorithms; implement deterministic scoring with fixtures.
+4. Validate candidate search with real routes and quantify API calls, latency and token usage.
+5. Add venue lookup and final route re-scoring; package and test the skill in supported agent environments.
+
+## References to evaluate
+
+- [Halfway](https://github.com/georgebastille/halfway-app) — transit graph and fairness/efficiency trade-offs.
+- [rendezvous-mcp](https://github.com/forgesworn/rendezvous-mcp) — meeting venue and routing tool interface.
+- [r5py](https://r5py.readthedocs.io/) — travel-time matrix generation.
+- [Mapbox Agent Skills](https://github.com/mapbox/mapbox-agent-skills) — geospatial agent tool use.
+
+Provider selection, deployment compatibility and third-party licenses must be validated before adoption. See [Distance Provider research](docs/DISTANCE_PROVIDERS.md) for the provider survey.
