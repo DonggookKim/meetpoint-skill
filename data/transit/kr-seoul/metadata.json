@@ -1,6 +1,6 @@
 {
   "dataset_id": "kr-seoul-station-nodes-20260821",
-  "status": "staging_unverified",
+  "status": "staging_experimental",
   "acquired_date": "2026-12-01",
   "upstream_file_commit_date": "2026-08-21",
   "source_data_as_of": null,
@@ -16,5 +16,13 @@
     6,
     12
   ],
-  "runtime_enabled": false
+  "runtime_enabled": false,
+  "graph": {
+    "edges": 1900,
+    "upstream_path": "output/station_edges.csv",
+    "upstream_git_blob_sha1": "8946b9476077532e89f22cd00c31ccbe651cb2a1",
+    "status": "experimental_only",
+    "cost_basis": "upstream static weighted graph; estimated edges and transfer preference penalty",
+    "runtime_enabled": false
+  }
 }
