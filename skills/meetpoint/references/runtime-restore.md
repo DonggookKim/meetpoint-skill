@@ -5,7 +5,7 @@ The installed Skill's files and the native Python sandbox may be separate. Use t
 ## File acquisition
 
 1. Read the installed Skill's `references/runtime-manifest.json` as a complete JSON object using the native installed-Skill resource reader. Never retrieve executable files from a web search or another plugin. Resolve paths relative to this installed Skill.
-2. Choose the profile: `smoke` for the historical probe (2 files); `engine` for geometry/web_evidence (8 scripts); `static_transit` for bundled static transit (8 scripts and 2 JSON assets). The manifest lists exact relative paths and expected UTF-8 byte lengths and SHA-256 digests.
+2. Choose the profile: `smoke` for the historical probe (2 files); `engine` for geometry/web_evidence (8 scripts); `static_transit` for bundled static transit (8 scripts and 2 JSON assets). The phase2 profile includes the experimental Seoul station/graph assets. The manifest lists exact relative paths and expected UTF-8 byte lengths and SHA-256 digests.
 3. If an accessible package root already exists in the sandbox, read the listed files there and verify all bytes against the same manifest. Use only if verification succeeds. Otherwise read the exact complete installed resource text of each listed path; no summarization, regeneration, rewriting imports, reserialization of JSON, adding Markdown fences, newline normalization, or omitting the final newline. If a read returns a truncated file, obtain the complete file before proceeding. Use the actual text (not a guessed reproduction).
 4. Pass the original texts to native Python as string values in a dictionary keyed by relative path. Keep the Python wrapper separate from the payload and use proper string escaping so that file bytes remain unchanged. Supply the original manifest as a parsed JSON object. Do not print all source texts to the user. If any required file is unavailable, stop.
 
@@ -20,7 +20,7 @@ import tempfile
 
 def restore_runtime(manifest, texts, profile):
     if manifest.get("schema_version") != 1 or profile not in (
-        "smoke", "engine", "static_transit"
+        "smoke", "engine", "static_transit", "phase2"
     ):
         raise ValueError("unsupported runtime manifest/profile")
     paths = manifest["profiles"][profile]
@@ -35,7 +35,7 @@ def restore_runtime(manifest, texts, profile):
             or any(part in (".", "..") for part in p.parts)
             or "\\" in path
             or (p.parts[0] == "scripts" and p.suffix != ".py")
-            or (p.parts[0] == "assets" and p.suffix != ".json")
+            or (p.parts[0] == "assets" and p.suffix not in (".json", ".csv"))
         ):
             raise ValueError("invalid runtime path: " + path)
         raw = texts[path].encode("utf-8")

@@ -10,7 +10,7 @@ MANIFEST = ROOT / "references" / "runtime-manifest.json"
 def build(root=ROOT):
     paths = sorted(
         p.relative_to(root).as_posix()
-        for pattern in ("scripts/*.py", "assets/*.json")
+        for pattern in ("scripts/*.py", "assets/*.json", "assets/*.csv")
         for p in root.glob(pattern) if p.is_file()
     )
     files = {}
@@ -23,7 +23,8 @@ def build(root=ROOT):
     if not set(smoke).issubset(paths) or "scripts/meetpoint.py" not in engine:
         raise ValueError("missing runtime entry point or smoke asset")
     return {"schema_version": 1, "files": files,
-            "profiles": {"smoke": smoke, "engine": engine, "static_transit": paths}}
+            "profiles": {"smoke": smoke, "engine": engine, "static_transit": engine + ["assets/sinbundang-demo.json", "assets/sinbundang-demo-coordinates.json"],
+                         "phase2": engine + [p for p in paths if p.startswith("assets/seoul-")]}}
 
 def main():
     parser = argparse.ArgumentParser()

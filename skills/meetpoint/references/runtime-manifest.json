@@ -1,6 +1,18 @@
 {
   "schema_version": 1,
   "files": {
+    "assets/seoul-station_edges.csv": {
+      "bytes": 55900,
+      "sha256": "7a1f814d980cc6b78ec747a15a7f3b6a5a13c83e395c66bd854cf55c1b55d5d3"
+    },
+    "assets/seoul-station_nodes.csv": {
+      "bytes": 44622,
+      "sha256": "da3f0a265562e18b510b1634168acc5753cde522d2a3f53978e91ea7d46f3918"
+    },
+    "assets/seoul-transit-metadata.json": {
+      "bytes": 1564,
+      "sha256": "3fc2f5dbb02a2b046eb4e02759a1d9a5a34a9d321027ca149ba3428614a2db9b"
+    },
     "assets/sinbundang-demo-coordinates.json": {
       "bytes": 440,
       "sha256": "f79446b614ffdcab74154c72c587a91d7cb0425ad921af5c83630fdf8963860a"
@@ -44,6 +56,10 @@
     "scripts/spatial.py": {
       "bytes": 3381,
       "sha256": "5b194d3ce842fca8baf17ded358532e990129430267715428b3544c268853d5b"
+    },
+    "scripts/station_providers.py": {
+      "bytes": 11047,
+      "sha256": "d3a00faa559b7b24e7bbe590eb1e95dafef63d52037a05e0db3390268bb3cd13"
     }
   },
   "profiles": {
@@ -60,11 +76,10 @@
       "scripts/isochrone.py",
       "scripts/meetpoint.py",
       "scripts/smoke.py",
-      "scripts/spatial.py"
+      "scripts/spatial.py",
+      "scripts/station_providers.py"
     ],
     "static_transit": [
-      "assets/sinbundang-demo-coordinates.json",
-      "assets/sinbundang-demo.json",
       "scripts/contracts.py",
       "scripts/core.py",
       "scripts/graph.py",
@@ -73,7 +88,25 @@
       "scripts/isochrone.py",
       "scripts/meetpoint.py",
       "scripts/smoke.py",
-      "scripts/spatial.py"
+      "scripts/spatial.py",
+      "scripts/station_providers.py",
+      "assets/sinbundang-demo.json",
+      "assets/sinbundang-demo-coordinates.json"
+    ],
+    "phase2": [
+      "scripts/contracts.py",
+      "scripts/core.py",
+      "scripts/graph.py",
+      "scripts/grid.py",
+      "scripts/hierarchical.py",
+      "scripts/isochrone.py",
+      "scripts/meetpoint.py",
+      "scripts/smoke.py",
+      "scripts/spatial.py",
+      "scripts/station_providers.py",
+      "assets/seoul-station_edges.csv",
+      "assets/seoul-station_nodes.csv",
+      "assets/seoul-transit-metadata.json"
     ]
   }
 }

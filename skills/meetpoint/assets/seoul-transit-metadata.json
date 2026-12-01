@@ -1,0 +1,30 @@
+{
+  "dataset_id": "kr-seoul-station-nodes-20260821",
+  "status": "experimental_graph_cost_only",
+  "acquired_date": "2026-12-01",
+  "upstream_file_commit_date": "2026-08-21",
+  "source_data_as_of": null,
+  "upstream_repo": "https://github.com/minseok852/subway-etl",
+  "upstream_commit": "94d33a0e809f9afbd2f7c3829e88acbae1ca8e6a",
+  "upstream_path": "output/station_nodes.csv",
+  "upstream_git_blob_sha1": "5a9b95f13632b7351815df20ca7829c1603603d8",
+  "license": "KOGL Type 1 attribution; see README",
+  "rows": 801,
+  "line_count": 25,
+  "record_type": "station_line_node",
+  "refresh_months": [
+    6,
+    12
+  ],
+  "runtime_enabled": true,
+  "graph": {
+    "edges": 1900,
+    "upstream_path": "output/station_edges.csv",
+    "upstream_git_blob_sha1": "8946b9476077532e89f22cd00c31ccbe651cb2a1",
+    "status": "experimental_only",
+    "cost_basis": "upstream static weighted graph; estimated edges and transfer preference penalty",
+    "runtime_enabled": true
+  },
+  "attribution": "Derived by minseok852/subway-etl from public data released under KOGL Type 1 by Seoul Metro and Korean public authorities: urban railway station and line standard data, train timetables, interstation times/distances, and transfer times/distances. Sources: https://www.data.go.kr and https://data.seoul.go.kr. Some GTX-A coordinates use Wikidata (CC0) or operator data; see upstream etl/manual_edges.py. Data is not represented as a current official timetable.",
+  "license_url": "https://github.com/minseok852/subway-etl/blob/94d33a0e809f9afbd2f7c3829e88acbae1ca8e6a/LICENSE"
+}
