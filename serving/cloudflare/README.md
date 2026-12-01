@@ -5,10 +5,10 @@
 ## Cloudflare Dashboard Git 연동
 
 1. Workers & Pages → Create application → GitHub → DonggookKim/meetpoint-skill 선택.
-2. Worker로 생성 (Pages 프로젝트 아님). Worker name: `meetpoint-python-demo`.
+2. Worker로 생성 (Pages 프로젝트 아님). Worker name: `meetpoint-skill`.
 3. Build 설정: Git branch `experiment/cloudflare-python-worker`, root directory `serving/cloudflare`, build command `python prepare_runtime.py`, deploy command `uv run pywrangler deploy`. Non-production/preview branch builds 끄기.
 4. Build environment variable `SKIP_DEPENDENCY_INSTALL=true` (자동 패키지 설치 건너뛰고 uv가 deploy 시 설치), 필요 시 `PYTHON_VERSION=3.13`.
-5. Save and Deploy. UI에서 브랜치 변경이 초기 생성 화면에 없다면 먼저 설정 가능한 빈 Worker를 만든 후 Settings → Builds에서 Git 연동 및 브랜치/경로를 지정하고 재빌드한다. main의 자동 배포를 켜지 않는다.
+5. Save and Deploy. UI에서 브랜치 변경이 초기 생성 화면에 없다면 먼저 설정 가능한 빈 Worker를 만든 후 Settings → Builds에서 Git 연동 및 브랜치/경로를 지정하고 재빌드한다. main의 자동 배포를 켜지 않는다. 설정 저장 후 실험 브랜치의 새 커밋으로 신규 빌드를 유발한다. 이전 main 빌드의 Retry는 최신 설정을 사용하더라도 대상 커밋이 원하는 브랜치인지 확인해야 한다. Deployments → View Build History에서 새 빌드의 브랜치와 커밋을 확인한다.
 6. 배포 URL의 /ping부터 아래 순서로 호출. Cloudflare 계정/플랜은 직접 변경하지 않는다.
 
 Docs: https://developers.cloudflare.com/workers/ci-cd/builds/ ; https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ ; https://developers.cloudflare.com/workers/languages/python/packages/

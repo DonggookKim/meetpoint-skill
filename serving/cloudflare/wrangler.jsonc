@@ -1,5 +1,5 @@
 {
-  "name": "meetpoint-python-demo",
+  "name": "meetpoint-skill",
   "main": "src/main.py",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
