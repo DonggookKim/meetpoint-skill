@@ -7,6 +7,15 @@ description: Find fair and efficient meeting-region candidates from multiple ori
 
 Use native ChatGPT web search and Python only. No user API key, external Plugin, MCP, Work, remote PC, user-side CLI, or Python HTTP. Never reconstruct algorithms or invent results. If files are not directly accessible, follow [verified bundle restoration](references/runtime-bundle-restore.md); [raw text restoration](references/runtime-restore.md) is a debug alternative. Verify exact installed manifest and required profile before executing.
 
+## Mandatory execution gate
+
+A MeetPoint recommendation is an execution task, not a general chat recommendation. For every recommendation request, including follow-ups, complete the required runtime verification and execute the original engine for the requested inputs before presenting any candidate ranking or station recommendation.
+
+- Check for a directly accessible or existing same-sandbox runtime and verify it against the currently installed manifest and required profile. If unavailable or invalid, open the installed [bundle restoration instructions](references/runtime-bundle-restore.md) and perform the actual native Python restoration. A missing directly mounted file is expected in standard Chat and triggers bundled text transport, not a user upload request.
+- Read installed resources again if necessary; a previous resource read does not prove exact bytes are still available or that Python received them. Check actual checkpoint state on follow-ups. If chunks are missing, start or resume transfer immediately and continue until all are verified or a concrete blocker prevents progress. Do not end the request just because the next action is known.
+- Proceed only after verification succeeds; run the original engine with the current request, inspect its actual execution status and output. A preparation-only result, smoke test, or previous request's output is not a completed recommendation for the current inputs.
+- If resource access, restoration or engine execution is blocked, report the failed operation, actual error or unavailable capability, and last verified state (including chunk counts when known). Do not present an uncomputed station shortlist, qualitative substitute, or invented cost/ranking as a MeetPoint result. General chat advice is allowed only on a separate explicit user request and must be labeled as not a MeetPoint result. Legitimate partial/unsupported method statuses from actual engine execution are allowed and must be reported as such.
+
 ## Normal recommendation workflow
 
 1. Identify participant origins, modes and meeting purpose. Preserve original origin identity; never silently substitute a nearby station for a building. For an explicit Seoul-area subway station name, use the station catalog; disambiguate by station target ID or verified coordinates if needed. For other points, verify coordinates with native web search. Never mix meters and seconds.
