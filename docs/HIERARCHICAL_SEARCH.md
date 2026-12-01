@@ -1,0 +1,3 @@
+# B: hierarchical grid search
+
+Reuse A's coarse observations in this initial prototype, then refine several spatially separated promising seeds and an exploration seed at 1/4 the original step. Round-robin evaluation avoids spending the whole budget on one seed. Coarse coincident points are reused; new evaluations capped (default 256). This is a bounded deterministic heuristic, not a guaranteed global optimum. Benchmark it independently of A later to quantify its actual savings. With web evidence only, adaptive new coordinates cannot be acquired by Python, so B reports unsupported rather than estimating. Future agent-driven iterative evidence retrieval is optional.
