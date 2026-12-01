@@ -1,0 +1,7 @@
+# Phase 1 distance contract
+
+Two initial provider families: B (bundled data/local deterministic geometry) and A (native ChatGPT web evidence). The latter is an ingestion adapter, not an HTTP client. The agent must actually read a public source and pass verified route observations with source URL, requested mode, coordinates, duration seconds and explicit common time basis. Never infer missing routes. The core supports mixed travel modes only with time in seconds; straight-line meters are a separate request. Incompatible time semantics or missing participant routes prevent comparable ranking.
+
+Inputs: origins (id, lat, lon, mode, optional station), provider, optional evidence records (origin_id, destination object, mode, source, time_basis, status, duration_seconds). The agent should independently verify origin/destination identity before ingestion; URLs are provenance, not proof of accuracy. The provider has no external calls and no credentials.
+
+The evaluator shares cached results per exact point ID, coordinates and station in one request. Mean, population SD and maximum are computed only for complete route vectors. A configurable mean slack (prototype default 20% above observed minimum) bounds fairness ranking; this is an experimental policy, not a final product threshold. Use full precision until presentation. Output is bounded and reports unavailable methods instead of substituting estimates.
