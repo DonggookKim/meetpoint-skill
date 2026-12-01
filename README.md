@@ -2,7 +2,9 @@
 
 An AI agent skill for finding fair and efficient meeting areas and venues using multiple origins, transportation modes, and real travel times.
 
-**Status:** Design / research. Not yet an installable or validated skill.
+**Status:** Phase 0 Skills-only Plugin prototype. Local smoke test only; ChatGPT installation and runtime acceptance are pending.
+
+See [Phase 0 acceptance plan](docs/PHASE0_CHATGPT_TEST.md). The package includes a minimal offline Python script and illustrative six-station graph. It is not a production route recommendation tool. Initial providers are native ChatGPT web search (A) and bundled static data (B); no external plugin, API key, MCP server or user-side CLI is required by the prototype.
 
 ## Goal
 
@@ -29,7 +31,8 @@ For candidate destination x and participant i, let d_i(x) be the cost returned b
 
 ## Initial roadmap
 
-1. Validate keyless Distance Providers in ChatGPT (not merely a developer CLI); reject required user-supplied API keys.
+0. Validate Skills-only Plugin packaging, bundled data and deterministic Python execution in ordinary ChatGPT web/mobile. See the Phase 0 acceptance plan.
+1. Validate native web-assisted and static keyless Distance Providers in ChatGPT (not merely a developer CLI); reject required user-supplied API keys and external plugin dependencies.
 2. Define normalized inputs, outputs and provider capability contract.
 3. Evaluate and reuse all four candidate search methods (A–D), with shared deterministic scoring and explicit method availability; implement scoring with fixtures.
 4. Validate candidate search with real routes and quantify API calls, latency and token usage.
