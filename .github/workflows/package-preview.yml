@@ -1,0 +1,25 @@
+name: Package MeetPoint preview
+on:
+  push:
+    branches: ['package/phase2-preview-5a88198']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a881987b6de09eebdb46b1ca0150e6c7fe440a4
+      - name: Verify and package
+        run: |
+          python3 tools/build_runtime_manifest.py --check
+          git archive --format=zip --output=/tmp/meetpoint-v0.1.1-phase2-preview-5a88198.zip HEAD plugin.json skills
+          python3 -m zipfile -t /tmp/meetpoint-v0.1.1-phase2-preview-5a88198.zip
+          sha256sum /tmp/meetpoint-v0.1.1-phase2-preview-5a88198.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meetpoint-v0.1.1-phase2-preview-5a88198
+          path: /tmp/meetpoint-v0.1.1-phase2-preview-5a88198.zip
+          retention-days: 30
+          if-no-files-found: error
