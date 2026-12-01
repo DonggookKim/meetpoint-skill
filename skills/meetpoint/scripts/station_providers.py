@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from core import Cost, Origin, Point, haversine, number, MAX_CANDIDATES
-from contracts import ResolvedOrigin, Target, TargetCatalog, ProviderCapabilities
+from contracts import AccessPoint, ResolvedOrigin, Target, TargetCatalog, ProviderCapabilities, ProviderError
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
@@ -151,29 +151,38 @@ class DirectOriginProvider:
     def station(self, name=None, target_id=None, point=None):
         if target_id:
             if target_id not in self.by_id:
-                raise ValueError("unknown origin station target_id")
+                raise ProviderError("station_not_found", "unknown origin station target_id", target_id=target_id)
             matches = [self.by_id[target_id]]
             if name and name not in (matches[0].name, matches[0].name+"\uc5ed"):
-                raise ValueError("station name and target_id mismatch")
+                raise ProviderError("station_identity_mismatch", "station name and target_id mismatch", target_id=target_id, name=name)
         else:
             matches = [t for t in self.by_id.values() if t.name == name]
             if not matches and name and name.endswith("\uc5ed"):
                 matches = [t for t in self.by_id.values() if t.name == name[:-1]]
+        if not matches:
+            raise ProviderError("station_not_found", "station identity unresolved: " + str(name),
+                                name=name)
         if point:
             matches = [t for t in matches if haversine(point.xy, t.point.xy) <= 1000]
+            if not matches:
+                raise ProviderError("station_coordinate_mismatch", "station coordinate mismatch",
+                                    name=name, target_id=target_id, tolerance_m=1000)
         if len(matches) != 1:
-            raise ValueError("station identity unresolved or ambiguous; provide station target_id/verified coordinates: "
-                             + str(name or target_id))
+            raise ProviderError("station_ambiguous", "station identity ambiguous; provide station target_id/verified coordinates",
+                                name=name, candidates=[t.target_id for t in matches])
         return matches[0]
 
     def resolve(self, origins, selectors=None):
         selectors = selectors or {}
+        if set(selectors) - {o.point.id for o in origins}:
+            raise ProviderError("unknown_origin_selector", "selector refers to unknown participant")
         resolved = []
         for origin in origins:
             selector = selectors.get(origin.point.id)
             if self.catalog and (origin.point.station or selector):
                 station = self.station(origin.point.station, selector, origin.point)
-                resolved.append(ResolvedOrigin(origin, station_target_id=station.target_id))
+                access = AccessPoint(station.point, graph_node_ids=tuple(station.attributes.get("graph_node_ids", ())))
+                resolved.append(ResolvedOrigin(origin, (access,), station.target_id))
             else:
                 resolved.append(ResolvedOrigin(origin))
         return tuple(resolved)
@@ -183,7 +192,7 @@ class GraphDistanceProvider:
     name = "subway_etl_graph"
     unit = "s"
     arbitrary = False
-    capabilities = ProviderCapabilities(discrete_targets=True, batch_evaluation=True,
+    capabilities = ProviderCapabilities(discrete_targets=True, adaptive_queries=True, batch_evaluation=True,
                                        transport_graph=True)
 
     def __init__(self, transit_graph, resolved, weight="adjusted"):
@@ -199,7 +208,7 @@ class GraphDistanceProvider:
         for item in resolved:
             origin = item.origin
             if origin.mode != "transit" or item.station_target_id not in self.by_id:
-                raise ValueError("static graph requires explicit transit station origins")
+                raise ProviderError("graph_origin_unsupported", "static graph requires explicit transit station origins", origin_id=origin.point.id)
             nodes = self.by_id[item.station_target_id].attributes["graph_node_ids"]
             self.routes[origin.point.id] = nx.multi_source_dijkstra(
                 transit_graph.graph, set(nodes), weight=weight)
@@ -223,7 +232,7 @@ class GraphDistanceProvider:
             return Cost(None, self.unit, "unsupported", self.name, self.time_basis)
         value, _ = self._destination(origin.point, target)
         return Cost(value, self.unit, "ok" if value is not None else "unreachable",
-                    self.name, self.time_basis)
+                    self.name, self.time_basis, estimated=True)
 
     def route_detail(self, origin, target):
         _, route = self._destination(origin.point, target)
