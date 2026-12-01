@@ -6,6 +6,7 @@ from pathlib import Path
 from core import parse_origins, GeometryProvider, EvidenceProvider, Evaluation, result
 from spatial import Lattice
 from grid import grid_search
+from hierarchical import hierarchical_search
 
 def run(request):
     origins = parse_origins(request["origins"])
@@ -21,8 +22,9 @@ def run(request):
     if request.get("prepare_only"):
         return {"provider":provider_name,"candidates":[lattice.point(k).__dict__ for k in lattice.keys()]}
     a,rows = grid_search(e,lattice,request.get("mean_slack",0.2))
+    b = hierarchical_search(e,lattice,rows,request.get("mean_slack",0.2),request.get("refinement_budget",256))
     return {"provider":provider_name,"origins":[o.point.id for o in origins],"unit":provider.unit,
-            "methods":[a,*[result(m,"not_implemented") for m in "BCD"]],
+            "methods":[a,b,*[result(m,"not_implemented") for m in "CD"]],
             "unique_evaluations":len(e.cache)}
 
 def main():
