@@ -2,7 +2,7 @@
 
 An AI agent skill for finding fair and efficient meeting areas and venues using multiple origins, transportation modes, and real travel times.
 
-**Status:** Phase 1 prototype: A–D search methods and keyless provider interfaces. Personal standard-chat smoke test succeeded via manual text restoration (user-reported); full-engine and mobile acceptance pending.
+**Status:** v0.2.0-preview.1, Phase 2 Provider integration review. Target Catalog A–D, experimental Seoul graph, S1 Meeting Regions and separate native-web commercial evidence. Installed preview integration and mobile acceptance remain pending.
 
 See [Phase 0 acceptance plan](docs/PHASE0_CHATGPT_TEST.md). The package includes a minimal offline Python probe plus the Phase 1 engine. Geometry supports A/B/C; static six-station transit supports C/D; native web evidence supports sampled A/C. Unsupported methods are explicit. It is not a production route recommendation tool. See [input contract](skills/meetpoint/references/input.md). Initial providers are native ChatGPT web search (A) and bundled static data (B); no external plugin, API key, MCP server or user-side CLI is required by the prototype.
 
@@ -22,7 +22,7 @@ For candidate destination x and participant i, let d_i(x) be the cost returned b
 
 ## Design principles
 
-- **Skill-first:** The agent interprets natural language and selects available mapping tools; prefer existing Skills, Plugins, MCP tools and supported APIs over building a routing engine.
+- **Skill-first:** The agent interprets natural language and selects available mapping tools; reuse vetted datasets and libraries in development; runtime uses only native ChatGPT web/Python, not external Plugins or MCP.
 - **Deterministic-first:** Use executable scripts for geometry, matrix validation, scoring, ranking, region extraction and other repeatable computation. Avoid spending LLM tokens on numerical calculations or sending full route payloads to the model.
 - **Reuse existing algorithms:** Evaluate established optimal meeting point, equitable facility location, Pareto and aggregate nearest-neighbor methods and compatible open-source implementations before writing new algorithms.
 - **Provider-independent:** Keep travel-time acquisition separate from optimization and venue search. Allow providers to vary by mode and region.
@@ -50,3 +50,7 @@ Provider selection, deployment compatibility and third-party licenses must be va
 ## Standard Chat runtime
 
 Installed plugin files may not be mounted in native Python. The verified text restoration workflow in [runtime restore](skills/meetpoint/references/runtime-restore.md) uses original installed resources, no MCP or extra plugin. See [experiment and retest](docs/CHATGPT_RUNTIME_RESTORE.md). After changing scripts/assets, run `python tools/build_runtime_manifest.py` and tests before packaging. Do not substitute regenerated source for exact restored code.
+
+## Phase 2 target workflow
+
+See [architecture](docs/PHASE2_ARCHITECTURE.md), [finite search](docs/TARGET_SEARCH.md), [meeting regions](docs/MEETING_REGIONS.md), [commercial evidence](docs/COMMERCIAL_AREAS.md), and the [updated input contract](skills/meetpoint/references/input.md). All Phase 1 invocations remain supported. Issue #13 performance work remains separate. The package preview CI builds the verified runtime bundle and exports integration JSON separately from the direct-root installable artifact. No live commercial data is bundled.
