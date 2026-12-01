@@ -60,6 +60,10 @@
     "scripts/station_providers.py": {
       "bytes": 11971,
       "sha256": "8740c33279ef6dce09c5a568a2075057ded984c2753151d71f96196c7f1608fa"
+    },
+    "scripts/target_search.py": {
+      "bytes": 11398,
+      "sha256": "ade2c8d722b8334f0cfbd835761fe6956c9cb3917d6cc4781c58056d15d85119"
     }
   },
   "profiles": {
@@ -77,7 +81,8 @@
       "scripts/meetpoint.py",
       "scripts/smoke.py",
       "scripts/spatial.py",
-      "scripts/station_providers.py"
+      "scripts/station_providers.py",
+      "scripts/target_search.py"
     ],
     "static_transit": [
       "scripts/contracts.py",
@@ -90,6 +95,7 @@
       "scripts/smoke.py",
       "scripts/spatial.py",
       "scripts/station_providers.py",
+      "scripts/target_search.py",
       "assets/sinbundang-demo.json",
       "assets/sinbundang-demo-coordinates.json"
     ],
@@ -104,6 +110,7 @@
       "scripts/smoke.py",
       "scripts/spatial.py",
       "scripts/station_providers.py",
+      "scripts/target_search.py",
       "assets/seoul-station_edges.csv",
       "assets/seoul-station_nodes.csv",
       "assets/seoul-transit-metadata.json"
