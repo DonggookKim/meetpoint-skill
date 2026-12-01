@@ -2,9 +2,9 @@
 
 An AI agent skill for finding fair and efficient meeting areas and venues using multiple origins, transportation modes, and real travel times.
 
-**Status:** Phase 0 Skills-only Plugin prototype. Local smoke test only; ChatGPT installation and runtime acceptance are pending.
+**Status:** Phase 1 prototype: A–D search methods and keyless provider interfaces. ChatGPT installation and runtime acceptance are pending.
 
-See [Phase 0 acceptance plan](docs/PHASE0_CHATGPT_TEST.md). The package includes a minimal offline Python script and illustrative six-station graph. It is not a production route recommendation tool. Initial providers are native ChatGPT web search (A) and bundled static data (B); no external plugin, API key, MCP server or user-side CLI is required by the prototype.
+See [Phase 0 acceptance plan](docs/PHASE0_CHATGPT_TEST.md). The package includes a minimal offline Python probe plus the Phase 1 engine. Geometry supports A/B/C; static six-station transit supports C/D; native web evidence supports sampled A/C. Unsupported methods are explicit. It is not a production route recommendation tool. See [input contract](skills/meetpoint/references/input.md). Initial providers are native ChatGPT web search (A) and bundled static data (B); no external plugin, API key, MCP server or user-side CLI is required by the prototype.
 
 ## Goal
 

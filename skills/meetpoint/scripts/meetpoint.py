@@ -8,6 +8,7 @@ from spatial import Lattice
 from grid import grid_search
 from hierarchical import hierarchical_search
 from isochrone import isochrone_search
+from graph import StaticTransitProvider, graph_search, graph_isochrone
 
 def run(request):
     origins = parse_origins(request["origins"])
@@ -16,9 +17,19 @@ def run(request):
         provider = GeometryProvider()
     elif provider_name == "web_evidence":
         provider = EvidenceProvider(origins, request.get("evidence",[]),request["time_basis"])
+    elif provider_name == "static_transit":
+        provider = StaticTransitProvider(origins)
     else:
         raise ValueError("unknown provider")
     e = Evaluation(origins,provider)
+    if provider_name == "static_transit":
+        if request.get("prepare_only"):
+            return {"provider":provider_name,"candidates":[p.__dict__ for p in provider.points.values()]}
+        d,rows=graph_search(e,request.get("mean_slack",0.2))
+        c=graph_isochrone(e,rows,request.get("max_cost"))
+        methods=[result("A","unsupported",reason="station-only provider"),result("B","unsupported",reason="station-only provider"),c,d]
+        return {"provider":provider_name,"origins":[o.point.id for o in origins],"unit":provider.unit,
+                "methods":methods,"unique_evaluations":len(e.cache)}
     lattice = Lattice(origins,request.get("step_m",1000),request.get("margin_m",2000))
     if request.get("prepare_only"):
         return {"provider":provider_name,"candidates":[lattice.point(k).__dict__ for k in lattice.keys()]}
@@ -26,7 +37,7 @@ def run(request):
     b = hierarchical_search(e,lattice,rows,request.get("mean_slack",0.2),request.get("refinement_budget",256))
     c = isochrone_search(e,lattice,rows,request.get("max_cost"),request.get("mean_slack",0.2))
     return {"provider":provider_name,"origins":[o.point.id for o in origins],"unit":provider.unit,
-            "methods":[a,b,c,result("D","not_implemented")],
+            "methods":[a,b,c,result("D","unsupported",reason="no compatible transport graph")],
             "unique_evaluations":len(e.cache)}
 
 def main():

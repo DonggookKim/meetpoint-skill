@@ -1,0 +1,12 @@
+{
+  "dataset_id":"sinbundang-six-station-demo-v1",
+  "description":"Approximate public station coordinates for illustrative testing; not a verified routing dataset.",
+  "coordinates":{
+    "강남역":[37.4979,127.0276],
+    "양재역":[37.484,127.034],
+    "양재시민의숲역":[37.47002,127.03842],
+    "청계산입구역":[37.4482234,127.0547415],
+    "판교역":[37.39493,127.11116],
+    "정자역":[37.3674984,127.108454]
+  }
+}

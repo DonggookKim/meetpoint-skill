@@ -1,0 +1,8 @@
+{
+  "provider":"static_transit",
+  "origins":[
+    {"id":"gangnam","lat":37.4979,"lon":127.0276,"station":"강남역","mode":"transit"},
+    {"id":"jeongja","lat":37.3674984,"lon":127.108454,"station":"정자역","mode":"transit"}
+  ],
+  "mean_slack":0.2
+}
