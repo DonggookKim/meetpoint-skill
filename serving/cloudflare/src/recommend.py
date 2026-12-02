@@ -1,4 +1,4 @@
-"""Bounded station-only MCP adapter for the original full Phase 2 workflow."""
+"""Bounded station-only MCP adapter; project the original result for clients."""
 import hashlib
 import json
 import math
@@ -42,8 +42,7 @@ PROPERTIES = {
                                          "lat": {"type": "number", "minimum": -90, "maximum": 90},
                                          "lon": {"type": "number", "minimum": -180, "maximum": 180}},
                           "additionalProperties": False,
-                          "anyOf": [{"required": ["station"]}, {"required": ["station_target_id"]}],
-                          "dependentRequired": {"lat": ["lon"], "lon": ["lat"]}}},
+                          "description": "Supply station name and/or station_target_id. If using verified coordinates supply both lat and lon."}},
     "graph_weight": {"type": "string", "enum": ["raw", "adjusted"], "default": "adjusted"},
     "reference_policy": {"type": "string", "enum": ["sample", "explicit", "benchmark"], "default": "sample"},
     "mean_slack": {"type": "number", "minimum": 0, "maximum": 1000000},
@@ -57,12 +56,14 @@ PROPERTIES = {
     "commercial_purpose": string_schema(256),
     "commercial_categories": {"type": "array", "minItems": 1, "maxItems": 10,
                               "uniqueItems": True, "items": string_schema(64)},
+    "response_detail": {"type": "string", "enum": ["compact", "full"], "default": "compact",
+                        "description": "Compact: all ranked targets, costs, diagnostics, and commercial plan; full: original detailed engine output for explicit debugging only."},
     "test_nonce": {"type": "string", "maxLength": 64},
 }
 
 TOOL = {
     "name": "recommend",
-    "description": "Run the original MeetPoint Phase 2 engine for 2-30 explicit Seoul-area subway station origins, transit only. Preserve participant IDs/order. Returns the complete original result (A-D rankings, reasons, costs, selected regions, route details and commercial search plan). Static graph costs are not live journey times. Do not substitute stations or unsupported modes. Collect commercial web evidence separately; if commercial_context is returned, pass its token verbatim to attach_commercial. No commercial evidence is inferred. Use recommend_fixed only for the fixed regression fixture.",
+    "description": "Run the original MeetPoint Phase 2 engine for 2-30 explicit Seoul-area subway station origins. Every origin requires a unique id and mode=transit; supply station and/or station_target_id; optional verified lat/lon must be paired. Preserve IDs/order. Default response_detail=compact: all A-D ranked_target_ids refer to result.meeting_regions by target_id; each row has costs in result.origins order, mean, sd and maximum in result.unit. Includes method diagnostics, exact commercial_search_plan and commercial_context when enabled. Use compact for normal recommendations and do not rerun for omitted debug fields. Explicit response_detail=full returns original detailed engine output, which may exceed client limits. Static graph costs are not live journey times. Never substitute stations/modes. Collect actual web evidence separately; pass context token verbatim to attach_commercial. Join patch by region_id; never change travel ranking. Use recommend_fixed only for the fixed regression fixture.",
     "inputSchema": {"type": "object", "required": ["origins"], "properties": PROPERTIES,
                     "additionalProperties": False},
     "annotations": {"title": "Recommend meeting regions", "readOnlyHint": True,
@@ -135,9 +136,56 @@ def validate(args):
         invalid("invalid explicit mean cap/reference policy combination")
     WebCommercialAreaProvider(purpose=args.get("commercial_purpose", "general meeting"),
                               categories=args.get("commercial_categories", ["restaurant", "cafe"]))
-    request = {k: v for k, v in args.items() if k != "test_nonce"}
+    request = {k: v for k, v in args.items() if k not in ("test_nonce", "response_detail")}
     request.update(workflow="target_catalog", provider="subway_etl_graph", target_provider="station")
     return request
+
+def compact_result(output):
+    """Lossless top-k travel summary, without duplicate evaluations or debug paths.
+
+    Every returned ranked target is present exactly once in meeting_regions.
+    The original result is still the only source of rankings and signed context.
+    """
+    methods = []
+    for method in output["methods"]:
+        row = {k: v for k, v in method.items()
+               if k not in ("regions", "reachable_target_ids", "search_seconds")}
+        row["ranked_target_ids"] = [r["target_id"] for r in method["regions"]]
+        methods.append(row)
+    selected = []
+    for item in output["meeting_regions"]:
+        ev = item["travel_evaluation"]
+        selected.append({
+            "region_id": item["region"]["region_id"],
+            "target_id": item["target"]["target_id"],
+            "target_name": item["target"]["name"],
+            "costs": [c["value"] for c in ev["costs"]],
+            "mean": ev["mean"], "sd": ev["sd"], "maximum": ev["maximum"],
+            "commercial_status": item["commercial"]["status"],
+        })
+    origins = []
+    for item in output["origin_resolution"]:
+        point = item["origin"]["point"]
+        origins.append({
+            "id": item["input"]["id"], "mode": item["input"]["mode"],
+            "station": point["station"],
+            "station_target_id": item["station_target_id"],
+        })
+    reference = {k: v for k, v in output["reference"].items() if k != "sample_ids"}
+    reference["sample_count"] = len(output["reference"]["sample_ids"])
+    result = {k: output[k] for k in (
+        "unit", "provider", "time_basis", "origins", "catalog_count", "unique_evaluations",
+        "route_computations", "workflow", "target_provider",
+        "commercial_search_plan", "commercial_stage")}
+    result.update(
+        origin_resolution=origins, reference=reference, methods=methods,
+        graph={k: output["graph"][k] for k in ("weight", "nodes", "edges", "cost_semantics")},
+        meeting_regions=selected,
+    )
+    if "benchmark" in output:
+        result["benchmark"] = output["benchmark"]
+    return result
+
 
 def execute(args, *, commercial_key=None):
     request = validate(args)
@@ -151,10 +199,14 @@ def execute(args, *, commercial_key=None):
         "dataset": DATASET,
         "request_id": str(uuid4()),
         "test_nonce": args.get("test_nonce", ""),
+        "response_detail": args.get("response_detail", "compact"),
         "ranking_sha256": hashlib.sha256(canonical(ranking_projection(output))).hexdigest(),
         "result": output,
     }
     context = issue_context(envelope, commercial_key)
     if context is not None:
         envelope["commercial_context"] = context
+    # Sign and hash the original full output before any transport projection.
+    if envelope["response_detail"] == "compact":
+        envelope["result"] = compact_result(output)
     return envelope

@@ -43,7 +43,7 @@ def normalized(obj):
 class CommercialMCPTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        reply, cls.original = call("recommend", dict(REQUEST, commercial_region_budget=1))
+        reply, cls.original = call("recommend", dict(REQUEST, commercial_region_budget=1, response_detail="full"))
         assert not reply.get("isError"), cls.original
         cls.out = cls.original["result"]
         cls.token = cls.original["commercial_context"]["token"]
@@ -124,6 +124,28 @@ class CommercialMCPTests(unittest.TestCase):
         self.assertTrue(all(row["commercial"]["status"] == "unknown" for row in self.out["meeting_regions"]))
         print("commercial token bytes", len(self.token), "request bytes", len(canonical(self.args(evidence))),
               "patch envelope bytes", len(canonical(data)))
+
+    def test_compact_signed_handoff(self):
+        reply, compact = call("recommend", dict(REQUEST, commercial_region_budget=1))
+        self.assertFalse(reply.get("isError"), compact)
+        self.assertEqual(compact["response_detail"], "compact")
+        self.assertEqual(compact["ranking_sha256"], self.original["ranking_sha256"])
+        self.assertEqual(compact["result"]["commercial_search_plan"], self.out["commercial_search_plan"])
+        args = self.args(self.evidence(), token=compact["commercial_context"]["token"])
+        with patch("recommend.run", side_effect=AssertionError("travel run")), \
+             patch("phase2_orchestrator.run_target_search", side_effect=AssertionError("target search")), \
+             patch("phase2_orchestrator.GraphDistanceProvider", side_effect=AssertionError("routing")):
+            reply, data = call("attach_commercial", args)
+        self.assertFalse(reply.get("isError"), data)
+        self.assertEqual(data["request_id"], compact["request_id"])
+        self.assertEqual(data["ranking_sha256"], compact["ranking_sha256"])
+        self.assertEqual(data["dataset_sha256"], compact["dataset"]["sha256"])
+        self.assertEqual({row["region_id"] for row in compact["result"]["meeting_regions"]},
+                         {row["region_id"] for row in data["commercial_patch"]})
+        expected = normalized(attach_commercial(self.out, self.evidence()))
+        self.assertEqual({x["region_id"]: x["commercial"] for x in data["commercial_patch"]},
+                         {x["region"]["region_id"]: x["commercial"] for x in expected["meeting_regions"]})
+        print("signed compact response", len(canonical(compact)), "bytes")
 
     def test_complete_and_repeat_replacement(self):
         evidence = self.evidence()
