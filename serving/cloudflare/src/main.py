@@ -4,6 +4,7 @@ from probe import PATHS, run_probe
 from split_probe import SPLIT_PATHS, split_run
 import traceback
 from mcp_probe import dispatch, VERSIONS, error
+from commercial_mcp import MAX_REQUEST_BYTES, key_bytes
 
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
@@ -21,18 +22,25 @@ class Default(WorkerEntrypoint):
                 return Response("Unsupported MCP protocol version", status=400)
             if not (request.headers.get("Content-Type") or "").lower().startswith("application/json"):
                 return Response("JSON required", status=415)
+            enable_general = getattr(self.env, "MEETPOINT_ENABLE_GENERAL", None) == "true"
+            commercial_key = getattr(self.env, "MEETPOINT_COMMERCIAL_SIGNING_KEY", None)
+            enable_commercial = enable_general and key_bytes(commercial_key) is not None
             try:
                 raw = await request.text()
-                if len(raw.encode("utf-8")) > 8192:
+                size = len(raw.encode("utf-8"))
+                if size > (MAX_REQUEST_BYTES if enable_commercial else 8192):
                     return Response("Request too large", status=413)
                 import json
                 msg = json.loads(raw)
             except Exception:
                 return Response.json(error(None,-32700,"Parse error"),status=400)
-            # Keep the existing public fixed fixture unchanged by default.
-            # Enable general input only in a deliberately configured, access-controlled preview.
-            enable_general = getattr(self.env, "MEETPOINT_ENABLE_GENERAL", None) == "true"
-            status, reply = dispatch(msg, enable_general=enable_general)
+            # Only enabled attach_commercial may use the expanded evidence-body budget.
+            params = msg.get("params") if isinstance(msg, dict) else None
+            is_attach = (enable_commercial and isinstance(params, dict) and
+                         msg.get("method") == "tools/call" and params.get("name") == "attach_commercial")
+            if size > 8192 and not is_attach:
+                return Response("Request too large", status=413)
+            status, reply = dispatch(msg, enable_general=enable_general, commercial_key=commercial_key)
             if reply is None:
                 return Response("",status=status)
             return Response.json(reply,status=status,headers={"Cache-Control":"no-store"})

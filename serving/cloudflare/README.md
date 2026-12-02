@@ -80,7 +80,7 @@ Fixed-input MCP PoC accepted as evidence for the supported remote execution path
 
 ## General MCP Phase 2 preview (#23)
 
-Development branch implementation, not a deployed or accepted feature. The existing public
+General recommend is deployed and passed direct HTTP MCP tests on 2026-12-02; native ChatGPT client acceptance remains pending. The existing public
 fixed-input MCP remains unchanged unless an operator explicitly sets the
 Worker environment binding `MEETPOINT_ENABLE_GENERAL=true` in an access-controlled
 test environment. This flag is not authentication. Do not enable it on the public
@@ -91,7 +91,7 @@ CPU/response limits. No production branch or plan change is required for local t
 IDs, transit mode, station name and/or station_target_id, optional verified coordinates,
 raw/adjusted graph_weight, mean_slack/mean_cap/reference_policy/reference_size/
 refinement_budget/top_k/max_cost, meeting radius and bounded commercial search options.
-Remote transport additionally limits the UTF-8 request body to 8192 bytes, IDs/names,
+Recommend transport additionally limits the UTF-8 request body to 8192 bytes, IDs/names,
 numeric values and commercial category strings/count. Other providers, nonstation
 origins, arbitrary costs and commercial evidence in this tool are rejected explicitly.
 There is no station substitution or local fallback.
@@ -106,10 +106,7 @@ is per call, not a persisted session. Timing fields are not CPU measurements.
 The original orchestrator now accepts an optional prepared transit_graph; direct developer CPython
 callers and algorithms are unchanged. The runtime manifest was regenerated for that
 source change. Commercial evidence is collected separately using native web search.
-A separate remote attach_commercial operation is still needed to invoke the original
-postprocessing without a local Python runtime; its trust boundary (server-generated
-region plan, no authoritative client-supplied travel costs) and payload limits must
-be resolved before implementation. No new infrastructure is introduced in this PR.
+The separate attach_commercial operation uses a signed, stateless S1 commercial context; see below. No new storage infrastructure is required.
 
 Local regression (Python 3.13, NetworkX 3.7):
 ```sh
@@ -118,6 +115,7 @@ python prepare_runtime.py
 uv run python test_mcp.py
 uv run python test_split.py
 uv run python test_general_mcp.py
+uv run python test_commercial_mcp.py
 ```
 
 Full-result parity compares original direct CPython output to actual MCP output, excluding
@@ -125,3 +123,45 @@ only method search_seconds. Fixed raw/adjusted digests, alternate origin combina
 sample/benchmark, configurable options, same station, explicit identity and error/gating
 cases are covered by tests. Actual current-main CI results, Worker CPU/wall time, full-response
 size and High/Instant client compatibility must be verified before release.
+
+## Commercial MCP handoff (#23)
+
+In addition to MEETPOINT_ENABLE_GENERAL=true, set **Worker runtime secret**
+MEETPOINT_COMMERCIAL_SIGNING_KEY to a cryptographically random value (at least
+32 UTF-8 bytes; e.g. generate 32 random bytes as hex locally). Never commit it,
+include it in a tool argument, expose it to GPT or log it. Set in Worker Settings
+→ Variables and Secrets as a Secret; deploy the configuration. Without a valid
+secret the previous recommend continues unchanged and attach_commercial is hidden.
+This secret authenticates server-issued context, **not users or web facts**.
+Access control/rate limits remain a separate requirement; keep tests controlled.
+
+1. Call recommend. With the secret configured, its envelope additionally contains
+   commercial_context {token, expires_at_unix, version}. Retain the full result
+   as received. The token is opaque to the client, not encrypted; copy verbatim.
+2. Search only its commercial_search_plan using native ChatGPT web search. Supply
+   observations with source URLs, no guessed coordinates. Never use fixture as live evidence.
+3. Call attach_commercial with context_token and commercial {evidence_kind, searches,
+   observations}. No full result, cost vectors, rankings, or modified plan accepted.
+4. Match source_commit, dataset_sha256, request_id and ranking_sha256 to the original
+   envelope (dataset.sha256). Use commercial_patch by exact region_id and replace
+   commercial_stage only. Never replace travel rankings or route details. The patch
+   covers all selected regions; unsearched regions remain unknown. Repeat calls replace
+   evidence (send cumulative evidence if desired); no server-side session is stored.
+
+The token binds the exact engine revision, dataset hash, request/ranking identity,
+selected station targets, allowed search subset, S1 radius, purpose and categories.
+HMAC-SHA256 and a 60-minute lifetime protect against altered client context; key
+rotation invalidates previous tokens. On stale/expired context, recommend again.
+The server reconstructs only the original S1 regions from the pinned station catalog
+and runs original phase2_orchestrator.attach_commercial; it never re-routes or fetches
+URLs. A future region-provider change requires explicit token-contract review.
+
+Limits: 32,768 token characters, 100 search rows, 200 observations, bounded strings,
+128 KiB UTF-8 HTTP body for enabled attach_commercial only (other MCP requests 8 KiB).
+The provider validates query/category/region associations, coordinates and radius.
+Explicit fixture data remains labeled, never a real recommendation. Source-linked
+web claims are not independently verified. No combined commercial score or ranking.
+Errors are MCP isError with codes including commercial_context_invalid,
+commercial_context_expired, commercial_context_stale, commercial_region_not_planned,
+and invalid_input. Actual Worker and ChatGPT native-tool end-to-end verification
+remain required before production acceptance.

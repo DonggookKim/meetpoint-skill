@@ -2,7 +2,8 @@
 import json
 from split_probe import split_run
 from probe import SOURCE
-from recommend import SCHEMA_VERSION, TOOL as GENERAL_TOOL, execute as execute_general
+from recommend import DATASET, SCHEMA_VERSION, TOOL as GENERAL_TOOL, execute as execute_general
+from commercial_mcp import TOOL as COMMERCIAL_TOOL, execute as execute_commercial, key_bytes
 from contracts import ProviderError
 
 VERSIONS = ("2025-03-26", "2025-06-18", "2025-11-25")
@@ -45,7 +46,8 @@ def execute(weight, nonce):
             "reference_policy":ranking["reference"]["policy"],"methods":methods,
             "scope":"experimental static graph costs, not real trip durations; no commercial search or detailed route output"}
 
-def dispatch(msg, *, enable_general=False):
+def dispatch(msg, *, enable_general=False, commercial_key=None):
+    enable_commercial = enable_general and key_bytes(commercial_key) is not None
     if not isinstance(msg,dict) or msg.get("jsonrpc")!="2.0" or not isinstance(msg.get("method"),str):
         return 200,error(None,-32600,"Invalid Request")
     method=msg["method"]
@@ -59,14 +61,19 @@ def dispatch(msg, *, enable_general=False):
     if method=="initialize":
         version=params.get("protocolVersion")
         return 200,result(id,{"protocolVersion":version if version in VERSIONS else VERSIONS[-1],
-                              "capabilities":{"tools":{}},"serverInfo":{"name":"meetpoint-cloudflare-poc","version":"0.2.0" if enable_general else "0.1.0"}})
+                              "capabilities":{"tools":{}},"serverInfo":{"name":"meetpoint-cloudflare-poc","version":"0.3.0" if enable_commercial else ("0.2.0" if enable_general else "0.1.0")}})
     if method=="ping":
         return 200,result(id,{})
     if method=="tools/list":
-        return 200,result(id,{"tools":[TOOL, GENERAL_TOOL] if enable_general else [TOOL]})
+        return 200,result(id,{"tools":[TOOL] + ([GENERAL_TOOL] if enable_general else []) + ([COMMERCIAL_TOOL] if enable_commercial else [])})
     if method=="tools/call":
         if enable_general and params.get("name")==GENERAL_TOOL["name"]:
-            return dispatch_general(id, params.get("arguments", {}))
+            return dispatch_general(id, params.get("arguments", {}),
+                                    lambda args: execute_general(args, commercial_key=commercial_key), "recommend")
+        if enable_commercial and params.get("name")==COMMERCIAL_TOOL["name"]:
+            return dispatch_general(id, params.get("arguments", {}),
+                                    lambda args: execute_commercial(args, commercial_key, DATASET["sha256"]),
+                                    "attach_commercial")
         if params.get("name")!=TOOL["name"]:
             return 200,error(id,-32602,"Unknown tool")
         args=params.get("arguments",{})
@@ -85,22 +92,22 @@ def dispatch(msg, *, enable_general=False):
             return 200,result(id,{"isError":True,"content":[{"type":"text","text":"Engine execution failed: "+type(exc).__name__}]})
     return 200,error(id,-32601,"Method not found")
 
-def dispatch_general(id, args):
+def dispatch_general(id, args, executor, tool_name):
     """No request contents in logs; preserve stable ProviderError codes."""
     try:
-        data = execute_general(args)
+        data = executor(args)
         payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-        print("meetpoint_mcp", SOURCE, "recommend", "ok")
+        print("meetpoint_mcp", SOURCE, tool_name, "ok")
         return 200, result(id, {"content": [{"type": "text", "text": payload}]})
     except ProviderError as exc:
         data = exc.as_dict()
     except (ValueError, TypeError, KeyError, OverflowError) as exc:
         data = {"status": "error", "code": "invalid_input", "reason": str(exc)}
     except Exception as exc:
-        print("meetpoint_mcp", SOURCE, "recommend", type(exc).__name__)
+        print("meetpoint_mcp", SOURCE, tool_name, type(exc).__name__)
         data = {"status": "error", "code": "engine_execution_failed",
                 "reason": type(exc).__name__}
     data.update(schema_version=SCHEMA_VERSION, source_commit=SOURCE)
-    print("meetpoint_mcp", SOURCE, "recommend", data["code"])
+    print("meetpoint_mcp", SOURCE, tool_name, data["code"])
     return 200, result(id, {"isError": True, "content": [
         {"type": "text", "text": json.dumps(data, ensure_ascii=False, allow_nan=False)}]})
