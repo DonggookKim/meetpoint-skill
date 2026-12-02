@@ -1,4 +1,4 @@
-"""Build/check the installed runtime manifest; run only in development."""
+"""Build/check the server runtime staging manifest; run only in development."""
 import argparse
 import hashlib
 import json
@@ -18,13 +18,10 @@ def build(root=ROOT):
         raw = (root / path).read_bytes()
         raw.decode("utf-8")
         files[path] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
-    smoke = ["assets/sinbundang-demo.json", "scripts/smoke.py"]
-    engine = [p for p in paths if p.startswith("scripts/")]
-    if not set(smoke).issubset(paths) or "scripts/meetpoint.py" not in engine:
-        raise ValueError("missing runtime entry point or smoke asset")
-    return {"schema_version": 1, "files": files,
-            "profiles": {"smoke": smoke, "engine": engine, "static_transit": engine + ["assets/sinbundang-demo.json", "assets/sinbundang-demo-coordinates.json"],
-                         "phase2": engine + [p for p in paths if p.startswith("assets/seoul-")]}}
+    if "scripts/meetpoint.py" not in files:
+        raise ValueError("missing runtime entry point")
+    return {"schema_version": 1, "files": files}
+
 
 def main():
     parser = argparse.ArgumentParser()

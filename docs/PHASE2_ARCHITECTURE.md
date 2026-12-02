@@ -6,10 +6,7 @@ Status: integrated in v0.2.0 (PRs #9–#12, #14–#18); search quality and insta
 
 MeetPoint selects useful and fair **destination targets for multiple origins**. Reuse
 existing data, routing implementations and web services rather than implementing a
-shortest-path engine. Maintain Skills-only distribution for ordinary ChatGPT web
-and mobile. No user API key, additional plugin, MCP, hosted service, direct HTTP
-from sandbox Python or user-side CLI. Development tooling is not a runtime
-dependency. No fabricated route evidence or claims of successful execution.
+shortest-path engine. MCP Server is the sole user execution path. ChatGPT invokes the remote engine and collects native-web evidence; no user-side CLI, sandbox Python or runtime restoration. Direct CPython execution is a developer/test reference only. No fabricated route evidence or claims of successful execution.
 
 The six Provider roles are interchangeable interfaces, not necessarily six remote
 services. Data Contracts are the interoperability and validation rules (identity,
@@ -80,8 +77,4 @@ not proof of absence. Keep commercial and travel assessments separate.
 ## Delivery
 
 Stack PRs with each child based on the previous head branch. Merge into main only after user-approved integration review. Keep legacy fixtures, invocation and tests.
-Regenerate runtime manifest after script/asset changes. Preserve verified direct
-file restoration and validate a compressed runtime bundle independently.
-Package only the plugin manifest and skill directory for personal installation
-review; retain development tools and staging data in repository. Real installed
-Plugin web/mobile acceptance is a user review gate, not a developer-test claim.
+Regenerate runtime manifest after script/asset changes; verify source bytes before staging into the Worker. Deploy reviewed main revisions and verify actual HTTP/MCP responses. Real installed MCP Plugin acceptance is a user review gate, not a developer-test claim.

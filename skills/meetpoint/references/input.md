@@ -1,6 +1,6 @@
 # Runtime input
 
-Pass JSON to scripts/meetpoint.py via stdin or --input PATH. This is an internal invocation in ChatGPT, not a user CLI. Fields:
+Pass JSON to scripts/meetpoint.py via stdin or --input PATH. This direct invocation is for development and regression testing only. End users invoke the MCP Server; its supported request subset is documented in the Cloudflare serving contract. Fields:
 
 - origins: 2–30 objects, id (unique string), lat/lon (WGS84), mode (straight/transit/driving/walking), station (static demo only).
 - provider: geometry (default), web_evidence or static_transit.
@@ -39,4 +39,4 @@ Example:
 {"workflow":"target_catalog","provider":"subway_etl_graph","origins":[{"id":"a","station":"홍대입구역","mode":"transit"},{"id":"b","station":"강남역","mode":"transit"},{"id":"c","station":"정자역","mode":"transit"}],"graph_weight":"adjusted","reference_policy":"benchmark"}
 ```
 
-Use the original runtime in the same sandbox; for commercial enrichment, import original phase2_orchestrator.attach_commercial and pass the actual result from run/CLI plus evidence. It does not rerun travel search. The optional commercial input to the original entry point also works (recomputes travel). Output contains origin_resolution, graph metadata, reference, methods, meeting_regions with selection history and route details, commercial_search_plan, commercial assessments. No combined commercial weighting; no walking polygons or actual journey time claim. CLI returns structured ProviderError code/reason/details for station resolution problems.
+For developer testing of commercial enrichment, import original phase2_orchestrator.attach_commercial and pass the actual result from run/CLI plus evidence. The remote commercial handoff is tracked in #23. It does not rerun travel search. The optional commercial input to the original entry point also works (recomputes travel). Output contains origin_resolution, graph metadata, reference, methods, meeting_regions with selection history and route details, commercial_search_plan, commercial assessments. No combined commercial weighting; no walking polygons or actual journey time claim. CLI returns structured ProviderError code/reason/details for station resolution problems.

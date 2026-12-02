@@ -1,7 +1,0 @@
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "meetpoint",
-  "version": "0.2.0",
-  "description": "MeetPoint Phase 2 Provider integration with verified runtime bundle, target search and separate commercial evidence.",
-  "repository": "https://github.com/DonggookKim/meetpoint-skill"
-}

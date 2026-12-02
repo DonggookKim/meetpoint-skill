@@ -2,14 +2,14 @@
 
 [한국어](README.md) | **English**
 
-A ChatGPT Plugin for finding fair and efficient meeting areas from multiple origins. Development includes both standalone Skills-only and remote Cloudflare MCP execution paths.
+A ChatGPT Plugin for finding fair and efficient meeting areas from multiple origins. Cloudflare MCP Server is the sole supported user execution path.
 
-**Current version: v0.2.0 — Phase 2 Provider integration.** The target-oriented engine, six Provider roles, A–D search, meeting region generation and native-web commercial evidence are integrated. Developer CI and original runtime restoration have been validated; installed v0.2.0 web/mobile acceptance and public Plugin distribution are not yet verified.
+**Current version: v0.2.0 — Phase 2 Provider integration.** The target-oriented engine, six Provider roles, A–D search, meeting region generation and native-web commercial evidence are integrated. v0.2.0 is a historical engine release; general MCP installation, execution acceptance and public distribution are not yet verified.
 
 ## Execution paths (2026-12-02)
 
-- **Standalone Skills-only:** existing v0.2.0 execution path.
-- **Cloudflare MCP:** adopted as the preferred remote path for Instant where available. The fixed four-station PoC executed successfully; general inputs and full recommendation outputs remain development targets. It does not replace the standalone distribution.
+- **Cloudflare MCP:** sole user execution path. Fixed four-station PoC verified; general input and full results are under development and validation in #23.
+- **Legacy Skills-only:** historical distribution through v0.2.0; no ongoing development, release or backward-compatibility commitment. Recover from Git history or releases only if explicitly needed.
 
 [Execution and release process (Korean)](docs/EXECUTION_AND_RELEASE.md) · [Cloudflare PoC](serving/cloudflare/README.md) · [General support #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
 
@@ -21,7 +21,7 @@ A ChatGPT Plugin for finding fair and efficient meeting areas from multiple orig
 - Generate configurable straight-line meeting regions around shortlisted Targets and deduplicate by Target ID.
 - Collect native ChatGPT web evidence about restaurants, cafes or other relevant facilities in selected regions. Travel ranking and commercial evidence remain separate.
 
-The objective is destination selection, not building a routing engine. MeetPoint reuses existing data and libraries ; the standalone distribution does not require a user API key, external Plugin, MCP server, hosted service, Work mode or user-side CLI.
+The objective is destination selection, not building a routing engine. MeetPoint reuses existing data and libraries; computation runs on the MCP Server, with no user-side Python, bundle restoration or CLI.
 
 ## Example requests
 
@@ -102,19 +102,7 @@ See [meeting regions](docs/MEETING_REGIONS.md) and [commercial evidence](docs/CO
 
 ## Installation and runtime
 
-The intended personal Plugin ZIP contains `plugin.json` and `skills/meetpoint/SKILL.md` at their direct-root paths, plus the skill scripts, assets, references and generated verified bundle. Download a built Plugin artifact rather than the generic GitHub source archive. Developer packaging instructions:
-
-```bash
-python tools/build_runtime_manifest.py --check
-python -m unittest discover -s tests -v
-mkdir -p dist/meetpoint
-cp -a plugin.json skills dist/meetpoint/
-find dist/meetpoint -type d -name __pycache__ -prune -exec rm -rf {} +
-python tools/build_runtime_bundle.py --output-dir dist/meetpoint/skills/meetpoint/references
-(cd dist/meetpoint && zip -r ../meetpoint.zip plugin.json skills)
-```
-
-Developer tests require Python and NetworkX; end users do not run these commands. Installed files may not be directly mounted in native Python. Use the [verified compressed bundle](skills/meetpoint/references/runtime-bundle-restore.md) by default, or [raw restoration](skills/meetpoint/references/runtime-restore.md) for debugging. Verify the manifest and selected profile; never substitute reconstructed algorithms. The graph runtime requires NetworkX to be available in native Python.
+The MCP Plugin distribution and installation quick start will be finalized after real deployment and High/Instant validation in #23. See [Cloudflare documentation](serving/cloudflare/README.md) for the fixed PoC connection and developer tests. The Skills-only ZIP is historical, not a current installation option. Direct CPython execution and server staging manifest verification remain for development, regression and deployment validation. Never fall back to local Python or generic recommendations when MCP fails.
 
 ## Validation baseline
 
@@ -131,8 +119,9 @@ These are benchmark-mode static graph results, not real trip-duration estimates.
 ## Roadmap
 
 - [#19 — Continuous Target search quality](https://github.com/DonggookKim/meetpoint-skill/issues/19): improve candidate discovery, shared reference calibration and quality/cost benchmarking against exhaustive search.
-- [#13 — Runtime performance](https://github.com/DonggookKim/meetpoint-skill/issues/13): cold-start bundle delivery and Instant/Free compatibility; separate from Provider development.
-- Validate installed v0.2.0 in ordinary ChatGPT web/mobile; develop on High and improve Instant reliability, verify Free separately.
+- [#23 — MCP execution and deployment](https://github.com/DonggookKim/meetpoint-skill/issues/23): server CPU/wall time, full response size and deployment validation.
+- [#20 — MCP execution reliability](https://github.com/DonggookKim/meetpoint-skill/issues/20): actual Instant tool invocation and prevention of engine bypass.
+- Validate the new MCP Plugin in ordinary ChatGPT web/mobile; develop on High and improve Instant reliability, verify Free separately.
 - Expand catalog/Provider coverage and access-point routing; investigate S2–S5 and evidence-based commercial suitability without arbitrary weighting.
 - [#1 — Alternative search research](https://github.com/DonggookKim/meetpoint-skill/issues/1): deferred until justified by benchmark evidence.
 
