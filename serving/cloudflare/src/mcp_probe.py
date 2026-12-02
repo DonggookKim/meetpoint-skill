@@ -1,7 +1,9 @@
-"""Small stateless Streamable HTTP MCP PoC. One read-only fixed-input tool."""
+"""Stateless Streamable HTTP MCP adapter; general execution is opt-in for preview."""
 import json
 from split_probe import split_run
 from probe import SOURCE
+from recommend import TOOL as GENERAL_TOOL, execute as execute_general
+from contracts import ProviderError
 
 VERSIONS = ("2025-03-26", "2025-06-18", "2025-11-25")
 TOOL = {
@@ -43,7 +45,7 @@ def execute(weight, nonce):
             "reference_policy":ranking["reference"]["policy"],"methods":methods,
             "scope":"experimental static graph costs, not real trip durations; no commercial search or detailed route output"}
 
-def dispatch(msg):
+def dispatch(msg, *, enable_general=False):
     if not isinstance(msg,dict) or msg.get("jsonrpc")!="2.0" or not isinstance(msg.get("method"),str):
         return 200,error(None,-32600,"Invalid Request")
     method=msg["method"]
@@ -57,12 +59,14 @@ def dispatch(msg):
     if method=="initialize":
         version=params.get("protocolVersion")
         return 200,result(id,{"protocolVersion":version if version in VERSIONS else VERSIONS[-1],
-                              "capabilities":{"tools":{}},"serverInfo":{"name":"meetpoint-cloudflare-poc","version":"0.1.0"}})
+                              "capabilities":{"tools":{}},"serverInfo":{"name":"meetpoint-cloudflare-poc","version":"0.2.0" if enable_general else "0.1.0"}})
     if method=="ping":
         return 200,result(id,{})
     if method=="tools/list":
-        return 200,result(id,{"tools":[TOOL]})
+        return 200,result(id,{"tools":[TOOL, GENERAL_TOOL] if enable_general else [TOOL]})
     if method=="tools/call":
+        if enable_general and params.get("name")==GENERAL_TOOL["name"]:
+            return dispatch_general(id, params.get("arguments", {}))
         if params.get("name")!=TOOL["name"]:
             return 200,error(id,-32602,"Unknown tool")
         args=params.get("arguments",{})
@@ -80,3 +84,23 @@ def dispatch(msg):
             print("meetpoint_mcp",SOURCE,weight,type(exc).__name__)
             return 200,result(id,{"isError":True,"content":[{"type":"text","text":"Engine execution failed: "+type(exc).__name__}]})
     return 200,error(id,-32601,"Method not found")
+
+def dispatch_general(id, args):
+    """No request contents in logs; preserve stable ProviderError codes."""
+    try:
+        data = execute_general(args)
+        payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        print("meetpoint_mcp", SOURCE, "recommend", "ok")
+        return 200, result(id, {"content": [{"type": "text", "text": payload}]})
+    except ProviderError as exc:
+        data = exc.as_dict()
+    except (ValueError, TypeError, KeyError, OverflowError) as exc:
+        data = {"status": "error", "code": "invalid_input", "reason": str(exc)}
+    except Exception as exc:
+        print("meetpoint_mcp", SOURCE, "recommend", type(exc).__name__)
+        data = {"status": "error", "code": "engine_execution_failed",
+                "reason": type(exc).__name__}
+    data["source_commit"] = SOURCE
+    print("meetpoint_mcp", SOURCE, "recommend", "error")
+    return 200, result(id, {"isError": True, "content": [
+        {"type": "text", "text": json.dumps(data, ensure_ascii=False, allow_nan=False)}]})
