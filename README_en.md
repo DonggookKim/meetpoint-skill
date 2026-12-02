@@ -2,9 +2,16 @@
 
 [한국어](README.md) | **English**
 
-A Skills-only ChatGPT Plugin for finding fair and efficient meeting areas from multiple origins.
+A ChatGPT Plugin for finding fair and efficient meeting areas from multiple origins. Development includes both standalone Skills-only and remote Cloudflare MCP execution paths.
 
 **Current version: v0.2.0 — Phase 2 Provider integration.** The target-oriented engine, six Provider roles, A–D search, meeting region generation and native-web commercial evidence are integrated. Developer CI and original runtime restoration have been validated; installed v0.2.0 web/mobile acceptance and public Plugin distribution are not yet verified.
+
+## Execution paths (2026-12-02)
+
+- **Standalone Skills-only:** existing v0.2.0 execution path.
+- **Cloudflare MCP:** adopted as the preferred remote path for Instant where available. The fixed four-station PoC executed successfully; general inputs and full recommendation outputs remain development targets. It does not replace the standalone distribution.
+
+[Execution and release process (Korean)](docs/EXECUTION_AND_RELEASE.md) · [Cloudflare PoC](serving/cloudflare/README.md) · [General support #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
 
 ## What MeetPoint does
 
@@ -14,7 +21,7 @@ A Skills-only ChatGPT Plugin for finding fair and efficient meeting areas from m
 - Generate configurable straight-line meeting regions around shortlisted Targets and deduplicate by Target ID.
 - Collect native ChatGPT web evidence about restaurants, cafes or other relevant facilities in selected regions. Travel ranking and commercial evidence remain separate.
 
-The objective is destination selection, not building a routing engine. MeetPoint reuses existing data and libraries and does not require a user API key, external Plugin, MCP server, hosted service, Work mode or user-side CLI.
+The objective is destination selection, not building a routing engine. MeetPoint reuses existing data and libraries ; the standalone distribution does not require a user API key, external Plugin, MCP server, hosted service, Work mode or user-side CLI.
 
 ## Example requests
 

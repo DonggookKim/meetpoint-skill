@@ -1,6 +1,6 @@
 # Cloudflare Python Workers runtime PoC
 
-고정된 지하철 입력으로 Python Workers의 원본 MeetPoint 엔진 호환성 및 CPU/Wall time을 검증한다. MCP, 인증, 가변 요청, graph 캐싱 및 알고리즘 변경은 범위 밖이다. 기존 Skill/Plugin 배포와 분리된 실험용 Worker이며 병합 없이 배포한다.
+고정된 지하철 입력으로 Python Workers의 원본 MeetPoint 엔진 호환성 및 CPU/Wall time을 검증한다. 이후 실험에서 모듈 초기화와 고정 입력 MCP Tool을 추가했다. 인증, 가변 입력 및 알고리즘 변경은 아직 범위 밖이다. 기존 Skill/Plugin 배포와 분리된 실험용 Worker이며 병합 없이 배포한다.
 
 ## Cloudflare Dashboard Git 연동
 
@@ -73,3 +73,7 @@ Weights in query and body must match. All stage responses identify the checkout 
 Local: `python prepare_runtime.py && uv run python test_mcp.py`. Live: use MCP Inspector to initialize/list/call after deployment. ChatGPT Plugins → + → Add custom MCP server, if available under account/workspace policy. Use HTTPS /mcp and no authentication for this fixed public fixture. Test High then Instant with explicit plugin mention. The separate `plugin-poc/` directory contains portable manifest, mcp.json and skill; ZIP its contents at archive root to try manual import. A raw remote declaration may be Desktop only; web/mobile use may require a registered app mapping or eligible custom MCP connection. Do not override the original MeetPoint package. No app ID guessed. For personal accounts without remote connection, consider a Sites-hosted tool bridge separately.
 
 Docs: https://developers.openai.com/plugins/deploy/connect-chatgpt ; https://developers.openai.com/plugins/build/plugins .
+
+## Adoption decision (2026-12-02)
+
+Fixed-input MCP PoC accepted as evidence for the supported remote execution path. See [execution/release process](../../docs/EXECUTION_AND_RELEASE.md) and [#23](https://github.com/DonggookKim/meetpoint-skill/issues/23). General support is pending. Existing deployment remains an experimental branch.

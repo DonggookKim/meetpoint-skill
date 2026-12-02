@@ -2,9 +2,16 @@
 
 **한국어** | [English](README_en.md)
 
-여러 출발지에서 이동하는 사람들을 위해 공평하고 효율적인 약속 장소 후보 지역을 찾는 Skills-only ChatGPT 플러그인이다.
+여러 출발지에서 이동하는 사람들을 위해 공평하고 효율적인 약속 장소 후보 지역을 찾는 ChatGPT 플러그인이다. 기존 Skills-only 방식과 Cloudflare MCP 원격 실행 경로를 함께 개발한다.
 
 **현재 버전: v0.2.0 — Phase 2 Provider 통합.** Target 중심 엔진, 6종 Provider, A–D 탐색, 모임 가능 영역 생성 및 ChatGPT 기본 웹 검색을 통한 상권 근거 수집을 통합했다. 개발 환경의 CI와 원본 Runtime 복원은 검증했으며, v0.2.0을 실제 설치한 웹·모바일 환경에서의 검증과 공개 플러그인 배포는 아직 완료하지 않았다.
+
+## 실행 경로 (2026-12-02)
+
+- **Standalone Skills-only:** 기존 v0.2.0 실행 경로.
+- **Cloudflare MCP:** Instant 우선 원격 실행 경로로 채택. 고정 4역 PoC에서 실제 MCP 계산을 확인했으며, 임의 입력과 전체 추천 결과 지원은 아직 개발 대상이다. 기존 배포를 대체하지 않는다.
+
+[실행 및 배포 프로세스](docs/EXECUTION_AND_RELEASE.md) · [Cloudflare PoC](serving/cloudflare/README.md) · [정식 지원 #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
 
 ## 주요 기능
 
@@ -14,7 +21,7 @@
 - 선정된 Target 주변에 설정 가능한 직선 반경의 모임 가능 영역을 생성하고 Target ID를 기준으로 중복을 제거한다.
 - 선정된 영역의 음식점, 카페 등 모임 목적에 맞는 시설 정보를 ChatGPT 기본 웹 검색으로 수집한다. 이동비용 순위와 상권 근거는 분리한다.
 
-MeetPoint의 목적은 최적의 도착 후보를 선정하는 것이며, 자체 길찾기 엔진을 구축하는 것이 아니다. 기존 데이터와 라이브러리를 재사용하며 사용자 API Key, 별도 플러그인, MCP 서버, 호스팅 서비스, Work 모드 또는 사용자 측 CLI를 요구하지 않는다.
+MeetPoint의 목적은 최적의 도착 후보를 선정하는 것이며, 자체 길찾기 엔진을 구축하는 것이 아니다. 기존 데이터와 라이브러리를 재사용하며 기존 Standalone 방식은 사용자 API Key, 별도 플러그인, MCP 서버, 호스팅 서비스, Work 모드 또는 사용자 측 CLI를 요구하지 않는다.
 
 ## 사용 예시
 
