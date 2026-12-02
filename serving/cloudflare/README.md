@@ -81,11 +81,12 @@ Fixed-input MCP PoC accepted as evidence for the supported remote execution path
 ## General MCP Phase 2 preview (#23)
 
 General recommend is deployed and passed direct HTTP MCP tests on 2026-12-02; the first user-reported native Instant E2E passed after tool refresh, but schema translation and response truncation required recovery calls. The existing public
-fixed-input MCP remains unchanged unless an operator explicitly sets the
-Worker environment binding `MEETPOINT_ENABLE_GENERAL=true` in an access-controlled
-test environment. This flag is not authentication. Do not enable it on the public
-PoC endpoint before agreeing on access policy, input/privacy controls and measured
-CPU/response limits. No production branch or plan change is required for local tests.
+fixed-input MCP remains available. The current development deployment explicitly sets
+`MEETPOINT_ENABLE_GENERAL=true` in `wrangler.jsonc` so Git-linked builds do not reset
+it. `keep_vars: true` preserves additional dashboard-managed runtime variables.
+This is a developer test deployment, not production acceptance or authentication.
+Access policy, input/privacy controls and measured CPU/response limits remain open.
+For a fixed-only deployment override the config to disable general execution.
 
 `recommend` takes the existing Phase 2 station input fields: 2–30 origins with unique
 IDs, transit mode, station name and/or station_target_id, optional verified coordinates,
@@ -126,11 +127,11 @@ size and High/Instant client compatibility must be verified before release.
 
 ## Commercial MCP handoff (#23)
 
-In addition to MEETPOINT_ENABLE_GENERAL=true, set **Worker runtime secret**
+MEETPOINT_ENABLE_GENERAL=true is managed in wrangler.jsonc. Set **Worker runtime secret**
 MEETPOINT_COMMERCIAL_SIGNING_KEY to a cryptographically random value (at least
 32 UTF-8 bytes; e.g. generate 32 random bytes as hex locally). Never commit it,
 include it in a tool argument, expose it to GPT or log it. Set in Worker Settings
-→ Variables and Secrets as a Secret; deploy the configuration. Without a valid
+→ Variables and Secrets as a Secret (not Text and not a build variable); deploy the configuration. Wrangler preserves encrypted Worker secrets across ordinary deployments. Do not place the signing key value in Git, including test keys for the deployed public endpoint. Without a valid
 secret the previous recommend continues unchanged and attach_commercial is hidden.
 This secret authenticates server-issued context, **not users or web facts**.
 Access control/rate limits remain a separate requirement; keep tests controlled.

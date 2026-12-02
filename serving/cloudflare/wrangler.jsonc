@@ -25,5 +25,9 @@
       ],
       "fallthrough": true
     }
-  ]
+  ],
+  "vars": {
+    "MEETPOINT_ENABLE_GENERAL": "true"
+  },
+  "keep_vars": true
 }
