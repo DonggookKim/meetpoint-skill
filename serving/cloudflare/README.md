@@ -65,3 +65,11 @@ Module initialization now preloads NetworkX and the immutable graph/catalog. Leg
 - GET /split/prepared: original graph provider and run_target_search on preinitialized graph, ranking only.
 
 Weights in query and body must match. All stage responses identify the checkout commit. Vector order is fixed by sorted graph node IDs / catalog order. No cross-request in-memory session, no persistent state, no MCP, no production auth. Keep fixed test inputs; split search does not create commercial regions or route details. B continuation deferred until measurements. CPU/Wall times from Dashboard, not Python timer. Local parity: python prepare_runtime.py && uv run python test_split.py.
+
+## Fixed-input MCP plugin PoC
+
+`https://meetpoint-skill.donggookkim7.workers.dev/mcp` exposes one read-only `recommend_fixed` tool, which executes `split/prepared` and returns actual compact ranking/cost rows and source commit/hash. Stateless JSON Streamable HTTP subset (2025 protocol versions, initialize, initialized notification, ping, tools/list, tools/call; no SSE, sessions, auth, batches, arbitrary origins or side effects). This is a test adapter, not a production/general MCP server. Public endpoint; no personal input, optional non-sensitive nonce only.
+
+Local: `python prepare_runtime.py && uv run python test_mcp.py`. Live: use MCP Inspector to initialize/list/call after deployment. ChatGPT Plugins → + → Add custom MCP server, if available under account/workspace policy. Use HTTPS /mcp and no authentication for this fixed public fixture. Test High then Instant with explicit plugin mention. The separate `plugin-poc/` directory contains portable manifest, mcp.json and skill; ZIP its contents at archive root to try manual import. A raw remote declaration may be Desktop only; web/mobile use may require a registered app mapping or eligible custom MCP connection. Do not override the original MeetPoint package. No app ID guessed. For personal accounts without remote connection, consider a Sites-hosted tool bridge separately.
+
+Docs: https://developers.openai.com/plugins/deploy/connect-chatgpt ; https://developers.openai.com/plugins/build/plugins .

@@ -3,11 +3,36 @@ from workers import WorkerEntrypoint, Response
 from probe import PATHS, run_probe
 from split_probe import SPLIT_PATHS, split_run
 import traceback
+from mcp_probe import dispatch, VERSIONS, error
 
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
         url = urlparse(request.url)
         stage = url.path.strip("/")
+        if stage == "mcp":
+            # Streamable HTTP stateless JSON response; no SSE or server sessions.
+            origin = request.headers.get("Origin")
+            if origin and origin != url.scheme + "://" + url.netloc:
+                return Response("Forbidden origin", status=403)
+            if request.method != "POST":
+                return Response("MCP POST only", status=405, headers={"Allow":"POST"})
+            version = request.headers.get("MCP-Protocol-Version")
+            if version and version not in VERSIONS:
+                return Response("Unsupported MCP protocol version", status=400)
+            if not (request.headers.get("Content-Type") or "").lower().startswith("application/json"):
+                return Response("JSON required", status=415)
+            try:
+                raw = await request.text()
+                if len(raw) > 8192:
+                    return Response("Request too large", status=413)
+                import json
+                msg = json.loads(raw)
+            except Exception:
+                return Response.json(error(None,-32700,"Parse error"),status=400)
+            status, reply = dispatch(msg)
+            if reply is None:
+                return Response("",status=status)
+            return Response.json(reply,status=status,headers={"Cache-Control":"no-store"})
         if request.method not in ("GET", "POST"):
             return Response("GET/POST only", status=405)
         if not stage:

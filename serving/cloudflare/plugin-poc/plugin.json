@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "meetpoint-cloudflare-poc",
+  "version": "0.1.0",
+  "description": "Read-only fixed-input MeetPoint Cloudflare MCP execution test. No local runtime or bundle.",
+  "repository": "https://github.com/DonggookKim/meetpoint-skill"
+}
