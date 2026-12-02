@@ -2,14 +2,14 @@
 
 **한국어** | [English](README_en.md)
 
-여러 출발지에서 이동하는 사람들을 위해 공평하고 효율적인 약속 장소 후보 지역을 찾는 ChatGPT 플러그인이다. 기존 Skills-only 방식과 Cloudflare MCP 원격 실행 경로를 함께 개발한다.
+여러 출발지에서 이동하는 사람들을 위해 공평하고 효율적인 약속 장소 후보 지역을 찾는 ChatGPT 플러그인이다. Cloudflare MCP Server를 유일한 사용자용 엔진 실행 경로로 개발한다.
 
 **현재 버전: v0.2.0 — Phase 2 Provider 통합.** Target 중심 엔진, 6종 Provider, A–D 탐색, 모임 가능 영역 생성 및 ChatGPT 기본 웹 검색을 통한 상권 근거 수집을 통합했다. 개발 환경의 CI와 원본 Runtime 복원은 검증했으며, v0.2.0을 실제 설치한 웹·모바일 환경에서의 검증과 공개 플러그인 배포는 아직 완료하지 않았다.
 
 ## 실행 경로 (2026-12-02)
 
-- **Standalone Skills-only:** 기존 v0.2.0 실행 경로.
-- **Cloudflare MCP:** Instant 우선 원격 실행 경로로 채택. 고정 4역 PoC에서 실제 MCP 계산을 확인했으며, 임의 입력과 전체 추천 결과 지원은 아직 개발 대상이다. 기존 배포를 대체하지 않는다.
+- **Cloudflare MCP:** 유일한 사용자 실행 경로. 고정 4역 PoC 검증 완료, 범용 입력 및 전체 결과는 #25에서 개발·검증 중이다.
+- **기존 Skills-only:** v0.2.0까지의 역사적 배포 방식이며 더 이상 개발·배포·호환성 지원 대상이 아니다. 필요 시 Git History/Release에서 복원한다.
 
 [실행 및 배포 프로세스](docs/EXECUTION_AND_RELEASE.md) · [Cloudflare PoC](serving/cloudflare/README.md) · [정식 지원 #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
 
@@ -21,7 +21,7 @@
 - 선정된 Target 주변에 설정 가능한 직선 반경의 모임 가능 영역을 생성하고 Target ID를 기준으로 중복을 제거한다.
 - 선정된 영역의 음식점, 카페 등 모임 목적에 맞는 시설 정보를 ChatGPT 기본 웹 검색으로 수집한다. 이동비용 순위와 상권 근거는 분리한다.
 
-MeetPoint의 목적은 최적의 도착 후보를 선정하는 것이며, 자체 길찾기 엔진을 구축하는 것이 아니다. 기존 데이터와 라이브러리를 재사용하며 기존 Standalone 방식은 사용자 API Key, 별도 플러그인, MCP 서버, 호스팅 서비스, Work 모드 또는 사용자 측 CLI를 요구하지 않는다.
+MeetPoint의 목적은 최적의 도착 후보를 선정하는 것이며, 자체 길찾기 엔진을 구축하는 것이 아니다. 기존 데이터와 라이브러리를 재사용한다. 엔진은 MCP Server에서 실행하며 사용자 측 Python, Bundle 복원 또는 CLI를 요구하지 않는다.
 
 ## 사용 예시
 
@@ -102,19 +102,7 @@ Orchestrator는 제한된 상권 검색 계획을 생성한다(기본값: 중복
 
 ## 설치 및 Runtime
 
-개인 플러그인 설치용 ZIP은 루트에 `plugin.json`과 `skills/meetpoint/SKILL.md`가 위치하도록 구성하며 Skill 스크립트, Asset, Reference 및 생성된 무결성 검증용 Bundle을 포함한다. 일반 GitHub 소스 코드 압축파일이 아닌, 빌드된 플러그인 Artifact를 다운로드하여 사용한다. 개발자용 패키징 명령은 다음과 같다.
-
-```bash
-python tools/build_runtime_manifest.py --check
-python -m unittest discover -s tests -v
-mkdir -p dist/meetpoint
-cp -a plugin.json skills dist/meetpoint/
-find dist/meetpoint -type d -name __pycache__ -prune -exec rm -rf {} +
-python tools/build_runtime_bundle.py --output-dir dist/meetpoint/skills/meetpoint/references
-(cd dist/meetpoint && zip -r ../meetpoint.zip plugin.json skills)
-```
-
-개발 테스트에는 Python과 NetworkX가 필요하지만 최종 사용자가 이 명령을 실행할 필요는 없다. 설치된 파일이 ChatGPT 기본 Python 실행 환경에 직접 마운트되지 않을 수 있으므로 기본적으로 [무결성 검증을 포함한 압축 Bundle 복원](skills/meetpoint/references/runtime-bundle-restore.md)을 사용하고, 디버깅 시에는 [원본 파일 직접 복원](skills/meetpoint/references/runtime-restore.md)을 사용한다. Manifest와 선택한 Profile을 검증해야 하며, 원본 알고리즘을 임의로 재작성하여 대체하지 않는다. Graph Runtime은 기본 Python 실행 환경에서 NetworkX를 사용할 수 있어야 한다.
+정식 MCP Plugin 패키징 및 설치 Quick Start는 #23의 실제 배포·High/Instant 검증 이후 확정한다. 현재 고정 입력 PoC의 연결 방법 및 개발자 테스트는 [Cloudflare 문서](serving/cloudflare/README.md)를 참조한다. 기존 Skills-only ZIP은 역사적 Release이며 신규 설치 대상으로 안내하지 않는다. 엔진의 직접 CPython 실행과 서버 staging Manifest 검증은 개발·회귀 테스트 및 배포 검증용으로 유지한다. MCP 실패 시 로컬 실행 또는 일반 추천으로 대체하지 않는다.
 
 ## 검증 Baseline
 
@@ -131,8 +119,9 @@ Phase 2 통합 Stacked PR(#14–#18)은 기존 기능 회귀, Graph 시나리오
 ## 향후 개발 계획
 
 - [#19 — Target 탐색 품질 지속 개선](https://github.com/DonggookKim/meetpoint-skill/issues/19): 후보 탐색, 공통 평가 기준 개선, 전수 탐색 대비 품질 및 비용 Benchmark.
-- [#13 — Runtime 실행 성능](https://github.com/DonggookKim/meetpoint-skill/issues/13): Cold Start Bundle 전달 및 Instant/Free 호환성 개선. Provider 개발과 별도로 진행한다.
-- 일반 ChatGPT 웹·모바일에 설치한 v0.2.0을 검증한다. High를 기준으로 개발하고 Instant에서의 안정성을 개선하며 Free 환경은 별도로 검증한다.
+- [#23 — MCP 실행 및 배포](https://github.com/DonggookKim/meetpoint-skill/issues/23): 서버 CPU/Wall Time, 전체 응답 크기 및 배포 검증.
+- [#20 — MCP 실행 안정성](https://github.com/DonggookKim/meetpoint-skill/issues/20): Instant 실제 Tool 호출 및 엔진 우회 방지.
+- 신규 MCP Plugin의 실제 설치 및 호출을 검증한다. High를 기준으로 개발하고 Instant에서의 안정성을 개선하며 Free 환경은 별도로 검증한다.
 - Catalog와 Provider 지원 범위, 접근 거점 기반 이동경로를 확장한다. S2–S5 및 임의 가중치에 의존하지 않는 근거 기반 상권 적합성 평가를 연구한다.
 - [#1 — 대안 탐색 알고리즘 연구](https://github.com/DonggookKim/meetpoint-skill/issues/1): Benchmark 근거로 필요성이 확인될 때까지 보류한다.
 
