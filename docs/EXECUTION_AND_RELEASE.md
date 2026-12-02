@@ -27,3 +27,5 @@
 - #13은 정책 폐기에 따라 종료(not planned), #20은 MCP 실행 안정성 및 엔진 우회 방지로 전환. #19 탐색 품질 별도.
 
 - ChatGPT 전송 계약: 일반 recommend는 response_detail=compact로 모든 A–D 순위/비용 및 전체 Commercial Search Plan을 중복 없이 반환한다. 명시적 full은 원본 전체 결과로 회귀 및 디버깅에 사용하며 요청마다 새 실행이다. 원본 Ranking Hash와 signed context는 투영 전 전체 결과 기준. 실제 클라이언트 수신 한계는 별도로 측정한다.
+
+- Discovery and user-facing explanation: [MCP user experience policy](MCP_USER_EXPERIENCE.md) (#29/#30). L1/L2 required; L3 exploratory; changed-input L4 requires a fresh actual call, reselect app when necessary. Refresh client metadata after Worker deployment; portable package changes require separate update. Default ordinary explanation is independent of compact/full transport.
