@@ -90,7 +90,8 @@ def attach_commercial(output, commercial=None):
     return output
 
 
-def run(request):
+def run(request, *, transit_graph=None):
+    """Run the original workflow, optionally reusing a prepared read-only graph."""
     name = request.get("provider", "geometry")
     target_name = request.get("target_provider", "station" if name == "subway_etl_graph" else "custom")
     if target_name not in ("station", "custom"):
@@ -102,7 +103,7 @@ def run(request):
     needs_catalog = target_name == "station" or any(
         o.get("station_target_id") or ("station" in o and "lat" not in o)
         for o in request["origins"])
-    graph = StaticTransitGraphProvider().load() if needs_catalog else None
+    graph = (transit_graph if transit_graph is not None else StaticTransitGraphProvider().load()) if needs_catalog else None
     origins, resolved = _resolve(request, graph)
     catalog = (StationTargetProvider(graph) if target_name == "station"
                else CustomTargetProvider(request["targets"])).discover()
