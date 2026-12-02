@@ -80,6 +80,8 @@ Fixed-input MCP PoC accepted as evidence for the supported remote execution path
 
 ## General MCP Phase 2 preview (#23)
 
+For current tool selection, ordinary vs developer output, golden prompts and direct connection refresh, see [MCP user experience](../../docs/MCP_USER_EXPERIENCE.md) (#29/#30). The fixed-input section above is historical: `recommend_fixed` is now explicit regression only; ordinary requests always use `recommend`, including the fixed four stations. The portable package metadata and skill are independent of the directly connected App configuration.
+
 General recommend is deployed and passed direct HTTP MCP tests on 2026-12-02; the first user-reported native Instant E2E passed after tool refresh, but schema translation and response truncation required recovery calls. The existing public
 fixed-input MCP remains available. The current development deployment explicitly sets
 `MEETPOINT_ENABLE_GENERAL=true` in `wrangler.jsonc` so Git-linked builds do not reset
