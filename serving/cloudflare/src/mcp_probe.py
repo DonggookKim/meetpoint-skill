@@ -1,7 +1,9 @@
-"""Small stateless Streamable HTTP MCP PoC. One read-only fixed-input tool."""
+"""Stateless Streamable HTTP MCP adapter; fixed probe plus gated general recommendation."""
 import json
 from split_probe import split_run
 from probe import SOURCE
+from contracts import ProviderError
+import mcp_recommend
 
 VERSIONS = ("2025-03-26", "2025-06-18", "2025-11-25")
 TOOL = {
@@ -43,7 +45,7 @@ def execute(weight, nonce):
             "reference_policy":ranking["reference"]["policy"],"methods":methods,
             "scope":"experimental static graph costs, not real trip durations; no commercial search or detailed route output"}
 
-def dispatch(msg):
+def dispatch(msg, *, allow_general=False):
     if not isinstance(msg,dict) or msg.get("jsonrpc")!="2.0" or not isinstance(msg.get("method"),str):
         return 200,error(None,-32600,"Invalid Request")
     method=msg["method"]
@@ -61,8 +63,10 @@ def dispatch(msg):
     if method=="ping":
         return 200,result(id,{})
     if method=="tools/list":
-        return 200,result(id,{"tools":[TOOL]})
+        return 200,result(id,{"tools":[TOOL, mcp_recommend.TOOL] if allow_general else [TOOL]})
     if method=="tools/call":
+        if allow_general and params.get("name") == mcp_recommend.TOOL["name"]:
+            return _general(id, params.get("arguments", {}))
         if params.get("name")!=TOOL["name"]:
             return 200,error(id,-32602,"Unknown tool")
         args=params.get("arguments",{})
@@ -80,3 +84,23 @@ def dispatch(msg):
             print("meetpoint_mcp",SOURCE,weight,type(exc).__name__)
             return 200,result(id,{"isError":True,"content":[{"type":"text","text":"Engine execution failed: "+type(exc).__name__}]})
     return 200,error(id,-32601,"Method not found")
+
+
+def _general(id, args):
+    try:
+        data = mcp_recommend.execute(args)
+        # Serialize before success; never substitute or truncate engine output.
+        payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        print("meetpoint_mcp", SOURCE, "recommend", "ok")
+        return 200, result(id, {"content": [{"type": "text", "text": payload}]})
+    except ProviderError as exc:
+        data = exc.as_dict()
+    except (ValueError, KeyError, TypeError, OverflowError) as exc:
+        data = {"status": "error", "code": "invalid_request", "reason": str(exc)}
+    except Exception:
+        data = {"status": "error", "code": "engine_error", "reason": "Engine execution failed"}
+    # Log only stable error class; inputs, station names, IDs and nonce are not logged.
+    print("meetpoint_mcp", SOURCE, "recommend", data["code"])
+    data.update(schema_version=mcp_recommend.VERSION, source_commit=SOURCE)
+    return 200, result(id, {"isError": True, "content": [{"type": "text",
+        "text": json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)}]})
