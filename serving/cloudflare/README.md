@@ -52,3 +52,16 @@ curl -sS -w '\nHTTP %{http_code} time %{time_total}s\n' "$BASE/recommend?weight=
 기준: 801 nodes / 1900 edges / 659 targets / 659 complete / 4 shortest path calls; A/C/D ok, B partial (현재 동일 입력 CPython 실험). CPython adjusted ranking digest aba6428da6fb0657c3db98fb8755cbb02a9c7d706ecbfc5d9faf93db809223a4; raw ebcdf3785826b3a84ca389b223ad1e308ee4998ba20f64f90a80588268eb7e95. Digest 차이는 원본 결과와 부동소수점 등을 확인. 엔진/데이터가 바뀌면 baseline 재생성.
 각 단계 5~10회 반복, dashboard Observability Logs CPU time / Wall time, HTTP status, client latency 기록. Python perf_counter는 Workers에서 CPU 계산 중 갱신되지 않을 수 있으므로 0ms도 정상 CPU 측정값으로 해석하지 않는다. isolate_calls는 관측된 모듈 호출 수이지 cold-start 보장 아님.
 로컬 dev 성공과 Cloudflare Free 실제 CPU 제한 성공을 구분. 배포 실패, import 실패, asset 누락, CPU 초과 (1102) 별도 기록. Worker endpoint는 공개 접근 가능하며 고정 입력만 처리; 테스트 완료 후 삭제 또는 접근 보호.
+
+## Split execution experiment (PR #22)
+
+Module initialization now preloads NetworkX and the immutable graph/catalog. Legacy endpoints remain as controls (they still reload graph for /graph, /routes, /recommend). New endpoints:
+- GET /split/ready: initialized graph, catalog, NetworkX.
+- GET /split/dijkstra?origin=A&weight=adjusted: one original shortest path calculation, return node distance vector.
+- GET /split/route?origin=A&start=0&count=32: one original provider calculation plus target cost slice. A/B/C/D map to the fixed origins. count=659 tests full vector.
+- POST /split/costs?origin=A&start=0&count=32: project supplied node distance vector to target costs, no Dijkstra. Body: source_commit, weight, node_distances.
+- POST /split/evaluate?start=0&count=32: body source_commit, weight, costs (four A/B/C/D slices in fixed catalog order). Original Evaluation, returns compact mean/sd/maximum rows.
+- POST /split/search: body source_commit, weight, costs (four full vectors). Original run_target_search, ranking projection only. Caller-supplied costs are an experimental input, not authenticated production results.
+- GET /split/prepared: original graph provider and run_target_search on preinitialized graph, ranking only.
+
+Weights in query and body must match. All stage responses identify the checkout commit. Vector order is fixed by sorted graph node IDs / catalog order. No cross-request in-memory session, no persistent state, no MCP, no production auth. Keep fixed test inputs; split search does not create commercial regions or route details. B continuation deferred until measurements. CPU/Wall times from Dashboard, not Python timer. Local parity: python prepare_runtime.py && uv run python test_split.py.
