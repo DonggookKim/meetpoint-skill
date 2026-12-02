@@ -11,6 +11,7 @@ from contracts import ProviderError
 from core import MAX_PARTICIPANTS, MAX_CANDIDATES, R, coord
 from commercial_areas import WebCommercialAreaProvider
 from phase2_orchestrator import run
+from commercial_mcp import issue_context
 
 SCHEMA_VERSION = 1
 MANIFEST_BYTES = (ROOT / "runtime-manifest.json").read_bytes()
@@ -61,7 +62,7 @@ PROPERTIES = {
 
 TOOL = {
     "name": "recommend",
-    "description": "Run the original MeetPoint Phase 2 engine for 2-30 explicit Seoul-area subway station origins, transit only. Preserve participant IDs/order. Returns the complete original result (A-D rankings, reasons, costs, selected regions, route details and commercial search plan). Static graph costs are not live journey times. Do not substitute stations or unsupported modes. Collect commercial web evidence separately; no commercial evidence is inferred. Use recommend_fixed only for the fixed regression fixture.",
+    "description": "Run the original MeetPoint Phase 2 engine for 2-30 explicit Seoul-area subway station origins, transit only. Preserve participant IDs/order. Returns the complete original result (A-D rankings, reasons, costs, selected regions, route details and commercial search plan). Static graph costs are not live journey times. Do not substitute stations or unsupported modes. Collect commercial web evidence separately; if commercial_context is returned, pass its token verbatim to attach_commercial. No commercial evidence is inferred. Use recommend_fixed only for the fixed regression fixture.",
     "inputSchema": {"type": "object", "required": ["origins"], "properties": PROPERTIES,
                     "additionalProperties": False},
     "annotations": {"title": "Recommend meeting regions", "readOnlyHint": True,
@@ -138,10 +139,10 @@ def validate(args):
     request.update(workflow="target_catalog", provider="subway_etl_graph", target_provider="station")
     return request
 
-def execute(args):
+def execute(args, *, commercial_key=None):
     request = validate(args)
     output = run(request, transit_graph=GRAPH)
-    return {
+    envelope = {
         "schema_version": SCHEMA_VERSION,
         "status": "ok",
         "source_commit": SOURCE,
@@ -153,3 +154,7 @@ def execute(args):
         "ranking_sha256": hashlib.sha256(canonical(ranking_projection(output))).hexdigest(),
         "result": output,
     }
+    context = issue_context(envelope, commercial_key)
+    if context is not None:
+        envelope["commercial_context"] = context
+    return envelope
