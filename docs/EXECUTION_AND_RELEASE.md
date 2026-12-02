@@ -1,11 +1,11 @@
 # MeetPoint 실행 경로 및 배포 프로세스
 
-상태: 2026-12-02 채택 결정. 고정 입력 Cloudflare MCP PoC 검증 완료, 일반 입력 정식 지원은 [#23](https://github.com/DonggookKim/meetpoint-skill/issues/23)에서 구현/검증한다. [#22](https://github.com/DonggookKim/meetpoint-skill/pull/22)는 실험 브랜치이다.
+상태: 2026-12-02 정책 변경. Cloudflare MCP Server를 유일한 사용자 실행 경로로 채택. 고정 입력 PoC #22 검증 완료, 범용 입력 및 전체 출력 #23 개발·검증 중. 기존 Skills-only 지원 정책은 폐기한다.
 
 ## 실행 경로
-- Remote MCP: 지원되는 입력/계정에서는 Instant 우선 실행 경로로 채택한다. GPT는 입력 구조화, 원본 엔진 Tool 호출, 결과 설명 및 별도 웹 상권 근거 수집을 담당한다. 서버가 계산과 필요한 내부 분할을 담당하며 모델은 Chunk 전달이나 분할 요청을 조정하지 않는다.
-- Standalone Skill-only: 별도 설치/명시 선택 가능한 기존 경로. 로컬 Python Runtime 검증, 원본 엔진 실행 절차와 무결성 정책 유지. Remote 실패 시 자동 일반 추천, 허위 수치 또는 무조건 로컬 전환 금지.
-- 두 방식은 동일한 Provider/Engine/Data Contract를 사용한다. 실행 플랫폼은 알고리즘의 일부가 아니다. 외부 MCP 지원 여부와 실제 설치는 계정별 검증이 필요하다.
+- MCP: 유일한 사용자 실행 경로. GPT는 입력 구조화, 실제 MCP Tool 호출, 웹 상권 근거 수집 및 결과 설명을 담당한다. 서버가 원본 엔진 실행과 필요한 내부 분할을 담당한다.
+- 기존 Skills-only 사용자 배포, GPT Python Sandbox, Bundle 복원 및 하위 호환성 지원은 중단한다. 필요 시 역사적 Git Revision/Release에서 복원한다. MCP 실패 시 로컬 실행 또는 일반 추천으로 대체하지 않는다.
+- 원본 Engine/Provider/Data Contract와 직접 CPython 실행은 서버 및 개발·회귀 테스트용으로 유지한다. 서버 staging 무결성 검증은 유지한다. 실제 MCP 설치 및 지원 계정은 검증이 필요하다.
 
 ## 정식 Remote 처리 단계 (구현 목표)
 1. 사용자 요청을 기존 Phase 2 입력 계약으로 구조화. 첫 범위는 수도권 정적 Graph에 있는 지하철역 출발/지하철 이용. 모호한 역은 ID 확인; 다른 출발지나 교통수단을 임의로 대체하지 않는다.
@@ -16,12 +16,12 @@
 
 ## 배포
 - 원본 엔진/데이터는 한 곳에서 관리. Cloudflare build에서 Manifest 기반 19개 파일(현재 snapshot 기준) 검증 및 staging. NetworkX와 immutable graph 모듈 초기화. 알고리즘 사전 계산/추가 분할은 필요성 실측 전 보류.
-- PR CI 및 원본 CPython parity → Cloudflare 테스트 브랜치 build → 실제 배포 commit 확인 → HTTP 및 MCP smoke → High/Instant 실제 Plugin 검증 → 리뷰/승인 → 정식 배포 및 별도 remote Plugin 패키지 생성/버전 호환표/Quick Start 업데이트. 기존 standalone bundle 배포는 독립적으로 유지.
-- 현재 Worker는 experiment/cloudflare-python-worker 브랜치에 연결됨. 테스트 단계에서 main으로 자동 변경하지 않는다. 정식 배포 시 승인된 revision/branch 사용, 이전 정상 revision으로 rollback 가능하도록 기록. 요금제 변경 없이 Free PoC를 유지.
+- PR CI 및 원본 CPython parity → Cloudflare 테스트 브랜치 build → 실제 배포 commit 확인 → HTTP 및 MCP smoke → High/Instant 실제 Plugin 검증 → 리뷰/승인 → 정식 배포 및 MCP Plugin 패키지 생성/버전 호환표/Quick Start 업데이트. 기존 Skills-only 패키징/복원 지원은 대상에서 제외한다.
+- 사용자 확인 기준 현재 Worker는 main 브랜치를 배포 대상으로 사용한다. main 병합은 실제 배포를 유발할 수 있으므로 사전 CI와 리뷰를 거치고 배포 후 revision/HTTP/MCP 검증 및 rollback 경로를 확인한다. Free Plan은 변경하지 않는다.
 - 일반 입력 공개 전 요청 스키마/크기 제한, 접근 정책, 민감한 입력 로그 최소화와 실패 처리 검증. PoC 고정 입력 공개 endpoint와 일반 입력 서비스는 별도 취급.
 
 ## 검증 기준
 - HTTP: 04e87da, /split/prepared 5/5 (중앙값 318.13ms), 4 병렬 route + search 5/5 (538.33ms). 원본 ranking digest 일치. CPU 시간이 아니며 10ms 한도 준수는 미확인.
 - MCP: df5e664, 고정 사당/야탑/왕십리/군자. High/Instant 명시 호출 및 일반 추천 테스트는 사용자 긍정 보고(공유 링크 원문 직접 조회 불가, 명시 호출은 이전 대화 요약 확인). 별도 실제 연결 Tool 호출: adjusted, nonce formal-process-verification-20261202, 659 targets, 4 route computations, A/C/D ok, B partial, cap 1354.2s, digest aba6428da6fb0657c3db98fb8755cbb02a9c7d706ecbfc5d9faf93db809223a4. 실제 호출의 wall/CPU time은 미반환.
 - 정식 acceptance: 임의 지원 역 조합과 기존 회귀 사례, raw/adjusted, 모호/미지원/실패 케이스, 원본 전체 결과(Region/상권 계획 포함) 일치. High/Instant 반복 및 일반 자연어 요청 검증, Free는 별도 검증. 현재 고정 PoC 성공을 일반 입력/전체 계정 지원으로 과장하지 않는다.
-- #13/#20은 standalone 및 실행 환경 비교 이슈로 유지. #19 탐색 품질 별도.
+- #13은 정책 폐기에 따라 종료(not planned), #20은 MCP 실행 안정성 및 엔진 우회 방지로 전환. #19 탐색 품질 별도.

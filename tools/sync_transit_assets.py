@@ -1,4 +1,4 @@
-"""Promote the pinned staging snapshot into installable Skill assets, byte exact."""
+"""Promote the pinned staging snapshot into engine runtime assets, byte exact."""
 import json
 import shutil
 from pathlib import Path

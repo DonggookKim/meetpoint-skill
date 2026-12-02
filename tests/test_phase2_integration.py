@@ -1,8 +1,6 @@
 import json
-import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -13,7 +11,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 from meetpoint import run
 from phase2_orchestrator import attach_commercial
 from contracts import ProviderError
-from build_runtime_bundle import build
 
 
 def graph_request(names=("홍대입구역","강남역","정자역"), weight="adjusted"):
@@ -97,31 +94,5 @@ class Phase2IntegrationTests(unittest.TestCase):
         self.assertEqual(process.returncode,2)
         self.assertEqual(json.loads(process.stdout)["code"],"station_ambiguous")
 
-    def test_raw_and_bundle_restored_entrypoint(self):
-        manifest=json.loads((SKILL/"references/runtime-manifest.json").read_text(encoding="utf-8"))
-        def wrapper(name):
-            ns={}
-            guide=(SKILL/"references"/name).read_text(encoding="utf-8")
-            exec(guide.split("```python\n",1)[1].split("\n```",1)[0],ns)
-            return ns
-        raw=wrapper("runtime-restore.md")
-        bundle=wrapper("runtime-bundle-restore.md")
-        roots=[]
-        try:
-            texts={p:(SKILL/p).read_bytes().decode("utf-8") for p in manifest["profiles"]["phase2"]}
-            roots.append(raw["restore_runtime"](manifest,texts,"phase2"))
-            with tempfile.TemporaryDirectory() as folder:
-                index,chunks=build(SKILL)
-                for i,chunk in enumerate(chunks):
-                    bundle["save_chunk"](index,Path(folder),i,chunk)
-                roots.append(bundle["restore_bundle"](manifest,index,Path(folder),"phase2"))
-            for root in roots:
-                result=subprocess.run([sys.executable,str(root/"scripts/meetpoint.py")],
-                                      input=json.dumps(graph_request()),text=True,capture_output=True,
-                                      cwd=root,timeout=60,check=True)
-                out=json.loads(result.stdout)
-                self.assertEqual(out["methods"][0]["regions"][0]["target_name"],"옥수")
-                self.assertEqual(out["route_computations"],3)
-        finally:
-            for root in roots:
-                shutil.rmtree(root)
+    def test_manifest_fresh(self):
+        subprocess.run([sys.executable, str(ROOT / "tools/build_runtime_manifest.py"), "--check"], check=True)

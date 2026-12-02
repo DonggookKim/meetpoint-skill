@@ -1,6 +1,6 @@
 # Phase 2 integration stack
 
-Base: v0.1.2 preview. Preserve Phase 1 entry point and the existing six Provider roles. Issue #13 is excluded.
+Base: v0.1.2 preview. Preserve Phase 1 entry point and the existing six Provider roles. Historical integration plan; Skills-only delivery is superseded by #23.
 
 ## A — common contracts
 - Capabilities live in core and are re-exported from contracts, avoiding an import cycle.
@@ -14,6 +14,6 @@ Base: v0.1.2 preview. Preserve Phase 1 entry point and the existing six Provider
 B: independent discrete search and common reference, benchmark after search.
 C: straight-line target buffers and method membership.
 D: web evidence ingestion only, separate from travel ranking.
-E: orchestration, runtime guides, manifest/bundle and preview packaging.
+E: orchestration and runtime manifest (server staging verification retained; historical bundle packaging retired).
 
-Operational sample strategy, B refinement defaults and C thresholds are experimental. Never use A's full rows to guide B. No final commercial weighting policy. No changes to bundle transfer optimization.
+Operational sample strategy, B refinement defaults and C thresholds are experimental. Never use A's full rows to guide B. No final commercial weighting policy.
