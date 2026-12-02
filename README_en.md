@@ -25,9 +25,11 @@ The objective is destination selection, not building a routing engine. MeetPoint
 
 ## Example requests
 
+Select the MeetPoint custom MCP connection in ChatGPT and ask in natural language. Reselect for follow-ups that change travel conditions. The user-facing MCP currently supports Seoul-area subway station origins with all participants traveling by subway. Ordinary replies explain estimated individual travel, fairness and amenity evidence; technical diagnostics are on request. [Discovery and explanation policy](docs/MCP_USER_EXPERIENCE.md).
+
 - "Recommend meeting areas for three people traveling by subway from Hongik University, Gangnam and Jeongja stations."
 - "Compare fair meeting areas and nearby restaurant and cafe evidence for people departing from Seoul, Jamsil and Suwon stations."
-- Compare supplied custom destinations by straight-line distance, or by explicitly sourced comparable route observations when available.
+- Other travel modes and nonstation origins are not supported by the current user-facing MCP; other engine workflows below are for development.
 
 These are candidate-region recommendations, not verified live itineraries, reservations or final venue rankings.
 
