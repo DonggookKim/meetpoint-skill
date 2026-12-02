@@ -77,3 +77,82 @@ Docs: https://developers.openai.com/plugins/deploy/connect-chatgpt ; https://dev
 ## Adoption decision (2026-12-02)
 
 Fixed-input MCP PoC accepted as evidence for the supported remote execution path. See [execution/release process](../../docs/EXECUTION_AND_RELEASE.md) and [#23](https://github.com/DonggookKim/meetpoint-skill/issues/23). General support is pending. Existing deployment remains an experimental branch.
+
+
+## General Phase 2 MCP development preview (#23)
+
+This branch implements the general `recommend` tool; **not deployed or accepted yet**.
+The fixed `recommend_fixed` tool and existing HTTP probes remain unchanged in purpose.
+The new tool is hidden from tools/list and rejected by tools/call unless the Worker
+environment binding `MEETPOINT_ENABLE_GENERAL` is exactly the string `true`.
+This is a feature gate, not authentication. Do not enable it on the public PoC
+or change the existing deployment branch. First establish a protected preview
+and verify an access policy compatible with the intended MCP client. No paid plan
+or extra storage/queue is needed for the initial test.
+
+### Request and result
+
+Use the original Phase 2 names (not the fixed tool's `weight`):
+```json
+{
+  "origins": [
+    {"id":"a","station":"홍대입구역","mode":"transit"},
+    {"id":"b","station":"강남역","mode":"transit"},
+    {"id":"c","station":"정자역","mode":"transit"}
+  ],
+  "graph_weight":"adjusted",
+  "reference_policy":"sample",
+  "mean_slack":0.2,
+  "top_k":5
+}
+```
+
+- Optional workflow/provider/target_provider must be target_catalog/subway_etl_graph/station.
+  Origins retain input order and IDs; the original resolver handles station names,
+  station_target_id and optional verified coordinate pairs. Only explicit transit
+  stations are supported by this remote path. Other original providers remain in Standalone.
+- Existing search options: graph_weight, reference_policy, mean_slack, mean_cap,
+  reference_size, refinement_budget, top_k, max_cost, meeting_radius_m,
+  commercial_region_budget, commercial_purpose, commercial_categories.
+  An explicit reference requires a mean_cap; benchmark cannot be combined with a mean_cap.
+  Existing engine defaults and bounds are used; transport adds bounded text lengths,
+  at most ten commercial categories and an 8 KiB UTF-8 request body limit.
+  No client-supplied route costs, prepare_only or commercial evidence in this tool.
+- MCP text content is a JSON envelope (schema_version "1") containing source_commit,
+  runtime, dataset (snapshot ID, upstream commit, staged manifest digest and asset digests),
+  deterministic request_id (request + optional test_nonce digest), test_nonce,
+  ranking_sha256 (existing projection), and result (unabridged original Phase 2 result).
+  Timing values are measurements from the engine, not Worker CPU metrics.
+  No successful status is fabricated for failed execution. A successful envelope may
+  contain partial or unsupported methods. Errors carry isError=true, code, reason and
+  original ProviderError details where applicable. Do not substitute fixed inputs.
+- Original phase2_orchestrator.run(request, transit_graph=GRAPH) uses the existing
+  preinitialized graph/catalog and a fresh GraphDistanceProvider per request.
+  The Standalone call run(request) still loads its own graph. No search logic is copied.
+- Meeting regions, route_details, commercial_search_plan and initial commercial_stage
+  are included. Native web search is a separate stage; without evidence the original
+  commercial assessments stay unknown. A remote attach_commercial endpoint is
+  deliberately deferred until a trustworthy original-result handoff is designed.
+  Do not rerun routing merely to attach commercial evidence.
+- Application logs for this tool contain only revision, tool name and success/error
+  code, not origins, nonce or request content. Review platform access/logging and
+  abuse controls before exposing arbitrary input. Feature gate alone is not sufficient.
+
+### Local regression and deployment gates
+
+```sh
+python tools/build_runtime_manifest.py --check
+python serving/cloudflare/prepare_runtime.py
+cd serving/cloudflare
+uv run python test_mcp.py
+```
+
+The existing Python tests workflow includes a separate CPython 3.13 / NetworkX 3.7
+MCP regression job. It compares the entire original result, excluding search_seconds,
+and checks the existing raw/adjusted ranking digests, arbitrary station combinations,
+reference policies, duplicate/ambiguous/missing stations, unsupported modes, schema
+bounds and default-disabled behavior. It also checks that the prepared graph is reused.
+Actual Worker CPU/Wall, response size and MCP client limits still need measurement;
+a large top_k/participant combination can produce a large full response. Do not
+silently truncate results. Test protected preview with the exact source commit,
+then High and Instant; Free client acceptance remains separate.
