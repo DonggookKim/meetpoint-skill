@@ -77,3 +77,51 @@ Docs: https://developers.openai.com/plugins/deploy/connect-chatgpt ; https://dev
 ## Adoption decision (2026-12-02)
 
 Fixed-input MCP PoC accepted as evidence for the supported remote execution path. See [execution/release process](../../docs/EXECUTION_AND_RELEASE.md) and [#23](https://github.com/DonggookKim/meetpoint-skill/issues/23). General support is pending. User reports deployment now follows main. Verify the actual source commit after each merge. Skills-only distribution is retired.
+
+## General MCP Phase 2 preview (#23)
+
+Development branch implementation, not a deployed or accepted feature. The existing public
+fixed-input MCP remains unchanged unless an operator explicitly sets the
+Worker environment binding `MEETPOINT_ENABLE_GENERAL=true` in an access-controlled
+test environment. This flag is not authentication. Do not enable it on the public
+PoC endpoint before agreeing on access policy, input/privacy controls and measured
+CPU/response limits. No production branch or plan change is required for local tests.
+
+`recommend` takes the existing Phase 2 station input fields: 2–30 origins with unique
+IDs, transit mode, station name and/or station_target_id, optional verified coordinates,
+raw/adjusted graph_weight, mean_slack/mean_cap/reference_policy/reference_size/
+refinement_budget/top_k/max_cost, meeting radius and bounded commercial search options.
+Remote transport additionally limits the UTF-8 request body to 8192 bytes, IDs/names,
+numeric values and commercial category strings/count. Other providers, nonstation
+origins, arbitrary costs and commercial evidence in this tool are rejected explicitly.
+There is no station substitution or local fallback.
+
+The response is JSON in the MCP text content for compatibility with the fixed PoC:
+schema_version, status, source_commit, runtime/manifest hash, dataset asset hashes,
+request_id, test_nonce, ranking_sha256 and the complete original orchestrator output
+under result. It includes selected regions, paths, search plan and initial unknown
+commercial assessments. No output truncation or replacement ranking. The request ID
+is per call, not a persisted session. Timing fields are not CPU measurements.
+
+The original orchestrator now accepts an optional prepared transit_graph; direct developer CPython
+callers and algorithms are unchanged. The runtime manifest was regenerated for that
+source change. Commercial evidence is collected separately using native web search.
+A separate remote attach_commercial operation is still needed to invoke the original
+postprocessing without a local Python runtime; its trust boundary (server-generated
+region plan, no authoritative client-supplied travel costs) and payload limits must
+be resolved before implementation. No new infrastructure is introduced in this PR.
+
+Local regression (Python 3.13, NetworkX 3.7):
+```sh
+cd serving/cloudflare
+python prepare_runtime.py
+uv run python test_mcp.py
+uv run python test_split.py
+uv run python test_general_mcp.py
+```
+
+Full-result parity compares original direct CPython output to actual MCP output, excluding
+only method search_seconds. Fixed raw/adjusted digests, alternate origin combinations,
+sample/benchmark, configurable options, same station, explicit identity and error/gating
+cases are covered by tests. Actual current-main CI results, Worker CPU/wall time, full-response
+size and High/Instant client compatibility must be verified before release.
