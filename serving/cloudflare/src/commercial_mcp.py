@@ -145,12 +145,15 @@ EVIDENCE = obj({
 TOOL = {
     "name": "attach_commercial",
     "description": (
-        "Evaluate commercial evidence for an actual recommend result. Pass its commercial_context.token "
-        "verbatim plus source-linked native web search evidence only for its commercial_search_plan. "
-        "Do not send travel costs, rankings or full result. Returns commercial_patch keyed by region_id "
-        "and original request_id/ranking_sha256; no travel recomputation. "
-        "Use fixture only for explicitly labeled tests, never real recommendations. "
-        "URLs and coordinates are caller evidence, not independently verified by server."
+        "Use after an actual recommend result when the user needs nearby restaurants, cafes or other requested amenities "
+        "(식당, 카페, 주변 상권). Search the returned commercial_search_plan using native web search first. "
+        "Pass the exact commercial_context.token and real source-linked observations for that plan only; never invent coordinates "
+        "or use fixture evidence outside explicit tests. Do not send travel costs, ranks or full result. "
+        "Verify source_commit, dataset_sha256, request_id and ranking_sha256; join commercial_patch by region_id without rerouting or changing travel ranks. "
+        "Explain ok as requested categories/locations confirmed by collected evidence, partial as incomplete category/location evidence, "
+        "unknown as not researched or insufficient evidence, not absence of businesses. Cite sources; straight-line radius is not walking distance, "
+        "observation counts are not total businesses. URLs/coordinates are caller evidence, not independently verified by server. "
+        "Keep commercial suitability separate from engine ranking; disclose failures and never expose the token."
     ),
     "inputSchema": obj({"context_token": string(MAX_TOKEN_CHARS), "commercial": EVIDENCE},
                        ["context_token", "commercial"]),
