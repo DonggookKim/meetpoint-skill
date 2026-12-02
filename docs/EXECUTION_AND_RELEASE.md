@@ -1,6 +1,6 @@
 # MeetPoint 실행 경로 및 배포 프로세스
 
-상태: 2026-12-02 정책 변경. Cloudflare MCP Server를 유일한 사용자 실행 경로로 채택. 고정 입력 PoC #22 검증 완료, 범용 입력 및 전체 출력 #25 개발·검증 중. 기존 Skills-only 지원 정책은 폐기한다.
+상태: 2026-12-02 정책 변경. Cloudflare MCP Server를 유일한 사용자 실행 경로로 채택. 고정 입력 PoC #22 검증 완료, 범용 입력 및 전체 출력 #23 개발·검증 중. 기존 Skills-only 지원 정책은 폐기한다.
 
 ## 실행 경로
 - MCP: 유일한 사용자 실행 경로. GPT는 입력 구조화, 실제 MCP Tool 호출, 웹 상권 근거 수집 및 결과 설명을 담당한다. 서버가 원본 엔진 실행과 필요한 내부 분할을 담당한다.
@@ -17,7 +17,7 @@
 ## 배포
 - 원본 엔진/데이터는 한 곳에서 관리. Cloudflare build에서 Manifest 기반 19개 파일(현재 snapshot 기준) 검증 및 staging. NetworkX와 immutable graph 모듈 초기화. 알고리즘 사전 계산/추가 분할은 필요성 실측 전 보류.
 - PR CI 및 원본 CPython parity → Cloudflare 테스트 브랜치 build → 실제 배포 commit 확인 → HTTP 및 MCP smoke → High/Instant 실제 Plugin 검증 → 리뷰/승인 → 정식 배포 및 MCP Plugin 패키지 생성/버전 호환표/Quick Start 업데이트. 기존 Skills-only 패키징/복원 지원은 대상에서 제외한다.
-- 현재 Worker는 experiment/cloudflare-python-worker 브랜치에 연결됨. 테스트 단계에서 main으로 자동 변경하지 않는다. 정식 배포 시 승인된 revision/branch 사용, 이전 정상 revision으로 rollback 가능하도록 기록. 요금제 변경 없이 Free PoC를 유지.
+- 사용자 확인 기준 현재 Worker는 main 브랜치를 배포 대상으로 사용한다. main 병합은 실제 배포를 유발할 수 있으므로 사전 CI와 리뷰를 거치고 배포 후 revision/HTTP/MCP 검증 및 rollback 경로를 확인한다. Free Plan은 변경하지 않는다.
 - 일반 입력 공개 전 요청 스키마/크기 제한, 접근 정책, 민감한 입력 로그 최소화와 실패 처리 검증. PoC 고정 입력 공개 endpoint와 일반 입력 서비스는 별도 취급.
 
 ## 검증 기준

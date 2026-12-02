@@ -4,11 +4,11 @@
 
 여러 출발지에서 이동하는 사람들을 위해 공평하고 효율적인 약속 장소 후보 지역을 찾는 ChatGPT 플러그인이다. Cloudflare MCP Server를 유일한 사용자용 엔진 실행 경로로 개발한다.
 
-**현재 버전: v0.2.0 — Phase 2 Provider 통합.** Target 중심 엔진, 6종 Provider, A–D 탐색, 모임 가능 영역 생성 및 ChatGPT 기본 웹 검색을 통한 상권 근거 수집을 통합했다. 개발 환경의 CI와 원본 Runtime 복원은 검증했으며, v0.2.0을 실제 설치한 웹·모바일 환경에서의 검증과 공개 플러그인 배포는 아직 완료하지 않았다.
+**현재 버전: v0.2.0 — Phase 2 Provider 통합.** Target 중심 엔진, 6종 Provider, A–D 탐색, 모임 가능 영역 생성 및 ChatGPT 기본 웹 검색을 통한 상권 근거 수집을 통합했다. v0.2.0은 역사적 엔진 Release이며, 범용 MCP 설치·실행 검증 및 공개 배포는 아직 완료하지 않았다.
 
 ## 실행 경로 (2026-12-02)
 
-- **Cloudflare MCP:** 유일한 사용자 실행 경로. 고정 4역 PoC 검증 완료, 범용 입력 및 전체 결과는 #25에서 개발·검증 중이다.
+- **Cloudflare MCP:** 유일한 사용자 실행 경로. 고정 4역 PoC 검증 완료, 범용 입력 및 전체 결과는 #23에서 개발·검증 중이다.
 - **기존 Skills-only:** v0.2.0까지의 역사적 배포 방식이며 더 이상 개발·배포·호환성 지원 대상이 아니다. 필요 시 Git History/Release에서 복원한다.
 
 [실행 및 배포 프로세스](docs/EXECUTION_AND_RELEASE.md) · [Cloudflare PoC](serving/cloudflare/README.md) · [정식 지원 #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)

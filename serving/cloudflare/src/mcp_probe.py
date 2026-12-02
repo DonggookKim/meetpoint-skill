@@ -2,7 +2,7 @@
 import json
 from split_probe import split_run
 from probe import SOURCE
-from recommend import TOOL as GENERAL_TOOL, execute as execute_general
+from recommend import SCHEMA_VERSION, TOOL as GENERAL_TOOL, execute as execute_general
 from contracts import ProviderError
 
 VERSIONS = ("2025-03-26", "2025-06-18", "2025-11-25")
@@ -100,7 +100,7 @@ def dispatch_general(id, args):
         print("meetpoint_mcp", SOURCE, "recommend", type(exc).__name__)
         data = {"status": "error", "code": "engine_execution_failed",
                 "reason": type(exc).__name__}
-    data["source_commit"] = SOURCE
-    print("meetpoint_mcp", SOURCE, "recommend", "error")
+    data.update(schema_version=SCHEMA_VERSION, source_commit=SOURCE)
+    print("meetpoint_mcp", SOURCE, "recommend", data["code"])
     return 200, result(id, {"isError": True, "content": [
         {"type": "text", "text": json.dumps(data, ensure_ascii=False, allow_nan=False)}]})

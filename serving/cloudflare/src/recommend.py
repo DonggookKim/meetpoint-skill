@@ -8,7 +8,8 @@ from uuid import uuid4
 from probe import ROOT, SOURCE, canonical, ranking_projection
 from split_probe import GRAPH
 from contracts import ProviderError
-from core import MAX_PARTICIPANTS, MAX_CANDIDATES, coord
+from core import MAX_PARTICIPANTS, MAX_CANDIDATES, R, coord
+from commercial_areas import WebCommercialAreaProvider
 from phase2_orchestrator import run
 
 SCHEMA_VERSION = 1
@@ -16,7 +17,8 @@ MANIFEST_BYTES = (ROOT / "runtime-manifest.json").read_bytes()
 MANIFEST = json.loads(MANIFEST_BYTES)
 DATASET_FILES = {p: v for p, v in MANIFEST["files"].items()
                  if p.startswith("assets/seoul-")}
-DATASET = {"id": "seoul-transit-static",
+DATASET = {"id": GRAPH.metadata["dataset_id"],
+           "upstream_commit": GRAPH.metadata["upstream_commit"],
            "sha256": hashlib.sha256(canonical(DATASET_FILES)).hexdigest(),
            "files": DATASET_FILES}
 
@@ -49,7 +51,7 @@ PROPERTIES = {
     "reference_size": integer_schema(1, MAX_CANDIDATES),
     "refinement_budget": integer_schema(1, MAX_CANDIDATES),
     "top_k": integer_schema(1, 50),
-    "meeting_radius_m": {"type": "number", "exclusiveMinimum": 0, "maximum": math.pi * 6371008.8},
+    "meeting_radius_m": {"type": "number", "exclusiveMinimum": 0, "maximum": math.pi * R},
     "commercial_region_budget": integer_schema(0, 50),
     "commercial_purpose": string_schema(256),
     "commercial_categories": {"type": "array", "minItems": 1, "maxItems": 10,
@@ -105,6 +107,8 @@ def validate(args):
             continue
         value = args[k]
         if "enum" in schema and value not in schema["enum"]:
+            if k in ("workflow", "provider", "target_provider"):
+                raise ProviderError("provider_unsupported", "remote recommendation supports station subway graph only", field=k)
             invalid("unsupported " + k)
         if schema["type"] == "string":
             checked_text(value, schema.get("maxLength", 128), k, empty=k == "test_nonce")
@@ -125,6 +129,11 @@ def validate(args):
             checked_text(category, 64, "commercial category")
         if len(set(categories)) != len(categories):
             invalid("duplicate commercial categories")
+    policy = args.get("reference_policy", "sample")
+    if (policy == "explicit" and "mean_cap" not in args) or (policy == "benchmark" and "mean_cap" in args):
+        invalid("invalid explicit mean cap/reference policy combination")
+    WebCommercialAreaProvider(purpose=args.get("commercial_purpose", "general meeting"),
+                              categories=args.get("commercial_categories", ["restaurant", "cafe"]))
     request = {k: v for k, v in args.items() if k != "test_nonce"}
     request.update(workflow="target_catalog", provider="subway_etl_graph", target_provider="station")
     return request
@@ -136,7 +145,7 @@ def execute(args):
         "schema_version": SCHEMA_VERSION,
         "status": "ok",
         "source_commit": SOURCE,
-        "runtime": {"python": sys.version.split()[0], "platform": sys.platform,
+        "runtime": {"version": "cloudflare-mcp-phase2-v1", "python": sys.version.split()[0], "platform": sys.platform,
                     "manifest_sha256": hashlib.sha256(MANIFEST_BYTES).hexdigest()},
         "dataset": DATASET,
         "request_id": str(uuid4()),

@@ -8,10 +8,11 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 from mcp_probe import dispatch
-from probe import REQUEST
+from probe import REQUEST, SOURCE, canonical, ranking_projection
+import hashlib
 from meetpoint import run as standalone_run
 from split_probe import GRAPH
-from phase2_orchestrator import StaticTransitGraphProvider
+from phase2_orchestrator import StaticTransitGraphProvider, attach_commercial
 
 HASHES = {
     "adjusted": "aba6428da6fb0657c3db98fb8755cbb02a9c7d706ecbfc5d9faf93db809223a4",
@@ -51,13 +52,21 @@ class GeneralMCPTests(unittest.TestCase):
         self.assertEqual(data["test_nonce"], "parity")
         self.assertEqual(data["schema_version"], 1)
         self.assertTrue(data["request_id"])
-        self.assertTrue(data["source_commit"])
+        self.assertEqual(data["source_commit"], SOURCE)
+        self.assertEqual(data["dataset"]["id"], GRAPH.metadata["dataset_id"])
+        self.assertEqual(data["dataset"]["upstream_commit"], GRAPH.metadata["upstream_commit"])
+        self.assertEqual(data["ranking_sha256"], hashlib.sha256(canonical(ranking_projection(expected))).hexdigest())
         self.assertEqual(len(data["dataset"]["sha256"]), 64)
         self.assertEqual(normalized(data["result"]), normalized(expected))
         self.assertEqual(data["result"]["route_computations"], len(request["origins"]))
         self.assertEqual(data["result"]["origins"], [o["id"] for o in request["origins"]])
         self.assertTrue(all(x["commercial"]["status"] == "unknown"
                             for x in data["result"]["meeting_regions"]))
+        selected = data["result"]["meeting_regions"]
+        self.assertEqual(len({x["target"]["target_id"] for x in selected}), len(selected))
+        self.assertTrue(all(len(x["route_details"]) == len(request["origins"]) for x in selected))
+        self.assertEqual(normalized(attach_commercial(data["result"])), normalized(data["result"]))
+        print("full MCP response", len(canonical(data)), "bytes", data["ranking_sha256"])
         return data
 
     def test_fixed_raw_adjusted(self):
@@ -106,8 +115,17 @@ class GeneralMCPTests(unittest.TestCase):
         ]
         counts = Counter(t.name for t in GRAPH.catalog.targets)
         ambiguous = next((name for name, n in counts.items() if n > 1), None)
-        if ambiguous:
-            scenarios.append(({"origins": origins(ambiguous, "정자역")}, "station_ambiguous"))
+        self.assertIsNotNone(ambiguous)
+        scenarios.append(({"origins": origins(ambiguous, "정자역")}, "station_ambiguous"))
+        scenarios.extend([({"origins": good, "provider": "geometry"}, "provider_unsupported"),
+                          ({"origins": good, "mean_cap": 5, "reference_policy": "benchmark"}, "invalid_input"),
+                          ({"origins": good, "commercial_categories": ["cafe", "cafe"]}, "invalid_input"),
+                          ({"origins": good, "mean_slack": -1}, "invalid_input"),
+                          ({"origins": []}, "invalid_input")])
+        _, ambiguity = invoke({"origins": origins(ambiguous, "정자역")})
+        selector = ambiguity["details"]["candidates"][0]
+        selected = self.parity({"origins": [{"id": "x", "mode": "transit", "station_target_id": selector}, good[1]]})
+        self.assertEqual(selected["result"]["origin_resolution"][0]["station_target_id"], selector)
         for args, code in scenarios:
             with self.subTest(code=code):
                 reply, data = invoke(args)

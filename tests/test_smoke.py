@@ -39,12 +39,6 @@ class SmokeTests(unittest.TestCase):
     def test_unreachable(self):
         self.assertEqual(smoke.shortest({"a": [], "b": []}, "a"), {"a": 0})
 
-    def test_manifest(self):
-        manifest = json.loads((ROOT / "plugin.json").read_text())
-        self.assertEqual(manifest["name"], "meetpoint")
-        self.assertFalse((ROOT / "mcp.json").exists())
-        self.assertTrue((ROOT / "skills/meetpoint/SKILL.md").is_file())
-
 
 if __name__ == "__main__":
     unittest.main()

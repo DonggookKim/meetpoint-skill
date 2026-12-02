@@ -1,4 +1,4 @@
-"""Stage the existing verified Skill runtime for the Worker; never change engine files."""
+"""Stage the verified engine runtime for the Worker; never change engine files."""
 import hashlib
 import json
 from pathlib import Path

@@ -4,11 +4,11 @@
 
 A ChatGPT Plugin for finding fair and efficient meeting areas from multiple origins. Cloudflare MCP Server is the sole supported user execution path.
 
-**Current version: v0.2.0 — Phase 2 Provider integration.** The target-oriented engine, six Provider roles, A–D search, meeting region generation and native-web commercial evidence are integrated. Developer CI and original runtime restoration have been validated; installed v0.2.0 web/mobile acceptance and public Plugin distribution are not yet verified.
+**Current version: v0.2.0 — Phase 2 Provider integration.** The target-oriented engine, six Provider roles, A–D search, meeting region generation and native-web commercial evidence are integrated. v0.2.0 is a historical engine release; general MCP installation, execution acceptance and public distribution are not yet verified.
 
 ## Execution paths (2026-12-02)
 
-- **Cloudflare MCP:** sole user execution path. Fixed four-station PoC verified; general input and full results are under development and validation in #25.
+- **Cloudflare MCP:** sole user execution path. Fixed four-station PoC verified; general input and full results are under development and validation in #23.
 - **Legacy Skills-only:** historical distribution through v0.2.0; no ongoing development, release or backward-compatibility commitment. Recover from Git history or releases only if explicitly needed.
 
 [Execution and release process (Korean)](docs/EXECUTION_AND_RELEASE.md) · [Cloudflare PoC](serving/cloudflare/README.md) · [General support #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
@@ -121,7 +121,7 @@ These are benchmark-mode static graph results, not real trip-duration estimates.
 - [#19 — Continuous Target search quality](https://github.com/DonggookKim/meetpoint-skill/issues/19): improve candidate discovery, shared reference calibration and quality/cost benchmarking against exhaustive search.
 - [#23 — MCP execution and deployment](https://github.com/DonggookKim/meetpoint-skill/issues/23): server CPU/wall time, full response size and deployment validation.
 - [#20 — MCP execution reliability](https://github.com/DonggookKim/meetpoint-skill/issues/20): actual Instant tool invocation and prevention of engine bypass.
-- Validate installed v0.2.0 in ordinary ChatGPT web/mobile; develop on High and improve Instant reliability, verify Free separately.
+- Validate the new MCP Plugin in ordinary ChatGPT web/mobile; develop on High and improve Instant reliability, verify Free separately.
 - Expand catalog/Provider coverage and access-point routing; investigate S2–S5 and evidence-based commercial suitability without arbitrary weighting.
 - [#1 — Alternative search research](https://github.com/DonggookKim/meetpoint-skill/issues/1): deferred until justified by benchmark evidence.
 
