@@ -6,11 +6,11 @@ import json
 import time
 from dataclasses import asdict
 
+from probe import SOURCE, canonical
 from contracts import ProviderError
 from core import coord
 from meeting_regions import TargetBufferProvider
 from phase2_orchestrator import attach_commercial
-from probe import SOURCE, canonical
 from split_probe import GRAPH
 
 TOKEN_VERSION = 1
