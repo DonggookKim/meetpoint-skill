@@ -25,3 +25,5 @@
 - MCP: df5e664, 고정 사당/야탑/왕십리/군자. High/Instant 명시 호출 및 일반 추천 테스트는 사용자 긍정 보고(공유 링크 원문 직접 조회 불가, 명시 호출은 이전 대화 요약 확인). 별도 실제 연결 Tool 호출: adjusted, nonce formal-process-verification-20261202, 659 targets, 4 route computations, A/C/D ok, B partial, cap 1354.2s, digest aba6428da6fb0657c3db98fb8755cbb02a9c7d706ecbfc5d9faf93db809223a4. 실제 호출의 wall/CPU time은 미반환.
 - 정식 acceptance: 임의 지원 역 조합과 기존 회귀 사례, raw/adjusted, 모호/미지원/실패 케이스, 원본 전체 결과(Region/상권 계획 포함) 일치. High/Instant 반복 및 일반 자연어 요청 검증, Free는 별도 검증. 현재 고정 PoC 성공을 일반 입력/전체 계정 지원으로 과장하지 않는다.
 - #13은 정책 폐기에 따라 종료(not planned), #20은 MCP 실행 안정성 및 엔진 우회 방지로 전환. #19 탐색 품질 별도.
+
+- ChatGPT 전송 계약: 일반 recommend는 response_detail=compact로 모든 A–D 순위/비용 및 전체 Commercial Search Plan을 중복 없이 반환한다. 명시적 full은 원본 전체 결과로 회귀 및 디버깅에 사용하며 요청마다 새 실행이다. 원본 Ranking Hash와 signed context는 투영 전 전체 결과 기준. 실제 클라이언트 수신 한계는 별도로 측정한다.

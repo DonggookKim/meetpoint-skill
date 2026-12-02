@@ -80,7 +80,7 @@ Fixed-input MCP PoC accepted as evidence for the supported remote execution path
 
 ## General MCP Phase 2 preview (#23)
 
-General recommend is deployed and passed direct HTTP MCP tests on 2026-12-02; native ChatGPT client acceptance remains pending. The existing public
+General recommend is deployed and passed direct HTTP MCP tests on 2026-12-02; the first user-reported native Instant E2E passed after tool refresh, but schema translation and response truncation required recovery calls. The existing public
 fixed-input MCP remains unchanged unless an operator explicitly sets the
 Worker environment binding `MEETPOINT_ENABLE_GENERAL=true` in an access-controlled
 test environment. This flag is not authentication. Do not enable it on the public
@@ -89,19 +89,19 @@ CPU/response limits. No production branch or plan change is required for local t
 
 `recommend` takes the existing Phase 2 station input fields: 2–30 origins with unique
 IDs, transit mode, station name and/or station_target_id, optional verified coordinates,
-raw/adjusted graph_weight, mean_slack/mean_cap/reference_policy/reference_size/
+raw/adjusted graph_weight, response_detail (compact by default, full for debugging), mean_slack/mean_cap/reference_policy/reference_size/
 refinement_budget/top_k/max_cost, meeting radius and bounded commercial search options.
 Recommend transport additionally limits the UTF-8 request body to 8192 bytes, IDs/names,
 numeric values and commercial category strings/count. Other providers, nonstation
 origins, arbitrary costs and commercial evidence in this tool are rejected explicitly.
-There is no station substitution or local fallback.
+There is no station substitution or local fallback. The advertised origin item is a flat object (required id and mode); station identity and paired-coordinate requirements remain enforced by server validation, rather than anyOf/dependentRequired which can hide fields in ChatGPT tool translation.
 
-The response is JSON in the MCP text content for compatibility with the fixed PoC:
-schema_version, status, source_commit, runtime/manifest hash, dataset asset hashes,
-request_id, test_nonce, ranking_sha256 and the complete original orchestrator output
-under result. It includes selected regions, paths, search plan and initial unknown
-commercial assessments. No output truncation or replacement ranking. The request ID
-is per call, not a persisted session. Timing fields are not CPU measurements.
+The response is JSON in MCP text content. The envelope includes schema_version, status, source_commit, runtime/manifest hash, dataset asset hashes, request_id, test_nonce, ranking_sha256 and response_detail. The ranking hash always comes from the original full engine result.
+
+- Default response_detail=compact: result.methods keeps all method diagnostics except search_seconds and C's exhaustive reachable_target_ids, with ordered ranked_target_ids instead of duplicated region/evaluation objects. result.meeting_regions contains every unique returned ranked target once (target_id, target_name, region_id, costs aligned with result.origins, mean/sd/maximum in result.unit, initial commercial_status). Resolve each method's ordered IDs against this table; no ranks or costs are rounded or dropped. Includes resolved origin IDs/stations, graph summary, reference/cap and sample count, benchmark when present, complete commercial search plan and stage, signed context when configured. Route node paths, per-cost source fields, full catalog/graph metadata, sample IDs and other debug details are omitted by design.
+- Explicit response_detail=full: unchanged original complete result under result, including route paths, source records and exhaustive reachability IDs. For explicit developer diagnostics only; can exceed ChatGPT response limits. Each invocation runs the engine and has a new request_id; the previous full result is not stored. Do not rerun recommend merely to obtain omitted debug fields in normal recommendations.
+
+The commercial token is issued using the original full result before the response projection. Patch correlation and search plan are unchanged. Join commercial_patch by exact region_id; in compact mode display the new commercial status/coverage alongside the existing target row (do not change costs or ranks). Timing fields are not CPU measurements. Compact reduces duplicates but no universal client response-size guarantee is made for maximum origins/top_k/budget.
 
 The original orchestrator now accepts an optional prepared transit_graph; direct developer CPython
 callers and algorithms are unchanged. The runtime manifest was regenerated for that
@@ -136,15 +136,15 @@ This secret authenticates server-issued context, **not users or web facts**.
 Access control/rate limits remain a separate requirement; keep tests controlled.
 
 1. Call recommend. With the secret configured, its envelope additionally contains
-   commercial_context {token, expires_at_unix, version}. Retain the full result
-   as received. The token is opaque to the client, not encrypted; copy verbatim.
+   commercial_context {token, expires_at_unix, version}. Retain the result
+   as received (compact by default). The token is opaque to the client, not encrypted; copy verbatim.
 2. Search only its commercial_search_plan using native ChatGPT web search. Supply
    observations with source URLs, no guessed coordinates. Never use fixture as live evidence.
 3. Call attach_commercial with context_token and commercial {evidence_kind, searches,
    observations}. No full result, cost vectors, rankings, or modified plan accepted.
 4. Match source_commit, dataset_sha256, request_id and ranking_sha256 to the original
-   envelope (dataset.sha256). Use commercial_patch by exact region_id and replace
-   commercial_stage only. Never replace travel rankings or route details. The patch
+   envelope (dataset.sha256). Use commercial_patch by exact region_id (compact row region_id or full row region.region_id)
+   and replace the commercial assessment and commercial_stage only. Never replace travel rankings or route details. The patch
    covers all selected regions; unsearched regions remain unknown. Repeat calls replace
    evidence (send cumulative evidence if desired); no server-side session is stored.
 

@@ -47,9 +47,10 @@ class GeneralMCPTests(unittest.TestCase):
                                        provider="subway_etl_graph", target_provider="station"))
         # Prove that the remote call cannot reload the graph.
         with patch.object(StaticTransitGraphProvider, "load", side_effect=AssertionError("graph reloaded")):
-            reply, data = invoke(dict(request, test_nonce="parity"))
+            reply, data = invoke(dict(request, test_nonce="parity", response_detail="full"))
         self.assertFalse(reply.get("isError"), data)
         self.assertEqual(data["test_nonce"], "parity")
+        self.assertEqual(data["response_detail"], "full")
         self.assertEqual(data["schema_version"], 1)
         self.assertTrue(data["request_id"])
         self.assertEqual(data["source_commit"], SOURCE)
@@ -108,6 +109,10 @@ class GeneralMCPTests(unittest.TestCase):
             ({"origins": [good[0], dict(good[1], id=good[0]["id"])]}, "invalid_input"),
             ({"origins": good, "top_k": True}, "invalid_input"),
             ({"origins": good, "graph_weight": "bad"}, "invalid_input"),
+            ({"origins": good, "response_detail": "unknown"}, "invalid_input"),
+            ({"origins": [{"station": "강남역", "mode": "transit"}, good[1]]}, "invalid_input"),
+            ({"origins": [{"id": "x", "station": "강남역"}, good[1]]}, "graph_origin_unsupported"),
+            ({"origins": [{"id": "x", "mode": "transit"}, good[1]]}, "graph_origin_unsupported"),
             ({"origins": good, "reference_policy": "explicit"}, "invalid_input"),
             ({"origins": good, "costs": []}, "invalid_input"),
             ({"origins": good, "commercial": {}}, "invalid_input"),
@@ -132,6 +137,71 @@ class GeneralMCPTests(unittest.TestCase):
                 self.assertTrue(reply.get("isError"), data)
                 self.assertEqual(data["code"], code)
                 self.assertNotIn("result", data)
+
+    def test_flat_origin_schema_and_runtime_validation(self):
+        tool = next(t for t in rpc("tools/list")["result"]["tools"] if t["name"] == "recommend")
+        schema = tool["inputSchema"]["properties"]["origins"]["items"]
+        self.assertEqual(schema["type"], "object")
+        self.assertEqual(set(schema["required"]), {"id", "mode"})
+        self.assertEqual(set(schema["properties"]), {"id", "mode", "station", "station_target_id", "lat", "lon"})
+        self.assertFalse(schema["additionalProperties"])
+        self.assertNotIn("anyOf", schema)
+        self.assertNotIn("dependentRequired", schema)
+        self.assertEqual(tool["inputSchema"]["properties"]["response_detail"]["default"], "compact")
+
+    def test_compact_preserves_every_rank_and_cost(self):
+        for request in (
+            dict(REQUEST, graph_weight="adjusted", commercial_region_budget=2),
+            dict(REQUEST, graph_weight="raw"),
+            {"origins": origins("홍대입구역", "강남역", "정자역"), "reference_policy": "benchmark"},
+            {"origins": origins("서울역", "잠실역", "수원역"), "mean_cap": 0, "reference_policy": "explicit", "max_cost": 0},
+            {"origins": origins("군자역", "군자역", "건대입구역"), "top_k": 10, "meeting_radius_m": 350, "commercial_region_budget": 0},
+        ):
+            with self.subTest(request=request):
+                full = self.parity(request)
+                reply, compact = invoke(request)
+                self.assertFalse(reply.get("isError"), compact)
+                self.assertEqual(compact["response_detail"], "compact")
+                self.assertEqual(compact["ranking_sha256"], full["ranking_sha256"])
+                self.assertEqual(compact["dataset"], full["dataset"])
+                self.assertEqual(compact["source_commit"], full["source_commit"])
+                a, b = compact["result"], full["result"]
+                for field in ("origins", "unit", "provider", "time_basis", "catalog_count",
+                              "route_computations", "unique_evaluations", "commercial_search_plan",
+                              "commercial_stage"):
+                    self.assertEqual(a[field], b[field])
+                self.assertEqual(a.get("benchmark"), b.get("benchmark"))
+                self.assertEqual(a["reference"]["sample_count"], len(b["reference"]["sample_ids"]))
+                self.assertEqual([x["id"] for x in a["origin_resolution"]], b["origins"])
+                self.assertEqual([x["station_target_id"] for x in a["origin_resolution"]],
+                                 [x["station_target_id"] for x in b["origin_resolution"]])
+                rows = {x["target_id"]: x for x in a["meeting_regions"]}
+                self.assertEqual(len(rows), len(a["meeting_regions"]))
+                self.assertEqual(set(rows), {x["target"]["target_id"] for x in b["meeting_regions"]})
+                for m, original in zip(a["methods"], b["methods"]):
+                    self.assertEqual(m["ranked_target_ids"], [x["target_id"] for x in original["regions"]])
+                    self.assertEqual({k: v for k, v in m.items() if k != "ranked_target_ids"},
+                                     {k: v for k, v in original.items()
+                                      if k not in ("regions", "reachable_target_ids", "search_seconds")})
+                    for candidate in original["regions"]:
+                        row = rows[candidate["target_id"]]
+                        ev = candidate["representative"]
+                        self.assertEqual(row["target_name"], candidate["target_name"])
+                        self.assertEqual(row["costs"], [c["value"] for c in ev["costs"]])
+                        for metric in ("mean", "sd", "maximum"):
+                            self.assertEqual(row[metric], ev[metric])
+                for item in b["meeting_regions"]:
+                    row = rows[item["target"]["target_id"]]
+                    self.assertEqual(row["region_id"], item["region"]["region_id"])
+                    self.assertEqual(row["commercial_status"], item["commercial"]["status"])
+                    self.assertNotIn("route_details", row)
+                full_size, compact_size = len(canonical(full)), len(canonical(compact))
+                self.assertLess(compact_size, full_size)
+                if request.get("commercial_region_budget") == 2:
+                    self.assertLess(compact_size, 10000)
+                    self.assertLess(compact_size, full_size * 0.25)
+                print("compact response", compact_size, "bytes vs full", full_size, "bytes",
+                      compact["ranking_sha256"])
 
     def test_protocol_gate(self):
         self.assertEqual([t["name"] for t in rpc("tools/list", enabled=False)["result"]["tools"]],
