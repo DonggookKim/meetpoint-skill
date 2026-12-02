@@ -147,6 +147,21 @@ class CommercialMCPTests(unittest.TestCase):
                          {x["region"]["region_id"]: x["commercial"] for x in expected["meeting_regions"]})
         print("signed compact response", len(canonical(compact)), "bytes")
 
+    def test_signed_compact_two_region_size(self):
+        request = dict(REQUEST, commercial_region_budget=2, graph_weight="adjusted")
+        reply, compact = call("recommend", request)
+        self.assertFalse(reply.get("isError"), compact)
+        reply, full = call("recommend", dict(request, response_detail="full"))
+        self.assertFalse(reply.get("isError"), full)
+        self.assertEqual(compact["ranking_sha256"], full["ranking_sha256"])
+        self.assertEqual(compact["result"]["commercial_search_plan"], full["result"]["commercial_search_plan"])
+        self.assertEqual(len(compact["result"]["commercial_search_plan"]["regions"]), 2)
+        self.assertTrue(compact["commercial_context"]["token"])
+        compact_size, full_size = len(canonical(compact)), len(canonical(full))
+        self.assertLess(compact_size, 10000)
+        self.assertLess(compact_size, full_size * 0.25)
+        print("signed budget=2 compact", compact_size, "bytes vs full", full_size, "bytes")
+
     def test_complete_and_repeat_replacement(self):
         evidence = self.evidence()
         evidence["observations"][1].update(**self.center, coordinate_source="https://example.org/coordinates")
