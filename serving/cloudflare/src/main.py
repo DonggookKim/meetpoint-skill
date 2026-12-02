@@ -23,13 +23,16 @@ class Default(WorkerEntrypoint):
                 return Response("JSON required", status=415)
             try:
                 raw = await request.text()
-                if len(raw) > 8192:
+                if len(raw.encode("utf-8")) > 8192:
                     return Response("Request too large", status=413)
                 import json
                 msg = json.loads(raw)
             except Exception:
                 return Response.json(error(None,-32700,"Parse error"),status=400)
-            status, reply = dispatch(msg)
+            # Keep the existing public fixed fixture unchanged by default.
+            # Enable general input only in a deliberately configured, access-controlled preview.
+            enable_general = getattr(self.env, "MEETPOINT_ENABLE_GENERAL", None) == "true"
+            status, reply = dispatch(msg, enable_general=enable_general)
             if reply is None:
                 return Response("",status=status)
             return Response.json(reply,status=status,headers={"Cache-Control":"no-store"})
