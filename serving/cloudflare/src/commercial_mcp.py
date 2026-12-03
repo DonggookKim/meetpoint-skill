@@ -146,13 +146,17 @@ TOOL = {
     "name": "attach_commercial",
     "description": (
         "Use after an actual recommend result when the user needs nearby restaurants, cafes or other requested amenities "
-        "(식당, 카페, 주변 상권). Search the returned commercial_search_plan using native web search first. "
-        "Pass the exact commercial_context.token and real source-linked observations for that plan only; never invent coordinates "
-        "or use fixture evidence outside explicit tests. Do not send travel costs, ranks or full result. "
+        "(식당, 카페, 주변 상권). REQUIRED: actually call native web search for the returned commercial_search_plan first. "
+        "Do not call this tool for an unexecuted search. Never simulate search or invent search records, source URLs, citations, business facts or coordinates. "
+        "Pass the exact commercial_context.token and real source-linked observations grounded in actual returned search evidence for that plan only; "
+        "never invent coordinates. Missing verified coordinates alone is not a reason to skip attachment of genuine evidence. "
+        "For actual failed/empty searches report error/no_results without fake observations. Use fixture only for explicit tests. "
+        "Do not send travel costs, ranks or full result. "
         "Verify source_commit, dataset_sha256, request_id and ranking_sha256; join commercial_patch by region_id without rerouting or changing travel ranks. "
         "Explain ok as requested categories/locations confirmed by collected evidence, partial as incomplete category/location evidence, "
         "unknown as not researched or insufficient evidence, not absence of businesses. Cite sources; straight-line radius is not walking distance, "
-        "observation counts are not total businesses. URLs/coordinates are caller evidence, not independently verified by server. "
+        "observation counts are not total businesses. URLs/coordinates and evidence_kind are caller evidence, not independently verified by server. "
+        "A successful attachment or coverage status does not prove actual web execution or source authenticity. Never claim search ran unless it actually ran. "
         "Keep commercial suitability separate from engine ranking; disclose failures and never expose the token."
     ),
     "inputSchema": obj({"context_token": string(MAX_TOKEN_CHARS), "commercial": EVIDENCE},
