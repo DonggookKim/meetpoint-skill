@@ -18,6 +18,7 @@ def main():
     p.add_argument("--base", required=True)
     p.add_argument("--expected-commit", required=True)
     p.add_argument("--repeat", type=int, choices=range(1,21), default=10)
+    p.add_argument("--anonymous", action="store_true", help="explicitly omit bearer authentication for the public PoC")
     args = p.parse_args()
     base = args.base.rstrip("/")
     u = urlparse(base)
@@ -26,9 +27,11 @@ def main():
     if not (local or remote) or u.username or u.password or u.path or u.query or u.fragment:
         p.error("expected exact Vercel deployment URL or local loopback")
     token = os.getenv("MEETPOINT_POC_TOKEN","")
-    if len(token.encode()) < 32:
-        p.error("set MEETPOINT_POC_TOKEN securely")
-    headers = {"Content-Type":"application/json","Authorization":"Bearer "+token}
+    headers = {"Content-Type":"application/json","Accept":"application/json, text/event-stream"}
+    if not args.anonymous:
+        if len(token.encode()) < 32:
+            p.error("set MEETPOINT_POC_TOKEN securely or explicitly use --anonymous")
+        headers["Authorization"] = "Bearer "+token
     bypass = os.getenv("VERCEL_AUTOMATION_BYPASS_SECRET")
     if remote and bypass:
         headers["x-vercel-protection-bypass"] = bypass
