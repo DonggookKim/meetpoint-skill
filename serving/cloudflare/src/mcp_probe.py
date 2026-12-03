@@ -9,7 +9,7 @@ from contracts import ProviderError
 VERSIONS = ("2025-03-26", "2025-06-18", "2025-11-25")
 TOOL = {
     "name": "recommend_fixed",
-    "description": "Execute the original MeetPoint engine now for the fixed subway origins Sadang (사당), Yatap (야탑), Wangsimni (왕십리), Gunja (군자). Use for this exact four-station PoC or an explicit execution test only. Returns actual A-D ranking, costs and execution evidence; not live journey times or commercial evidence.",
+    "description": "Use only for an explicitly requested fixed-input regression or execution verification test (고정 입력 회귀 테스트, 실행 검증) for Sadang, Yatap, Wangsimni and Gunja. Never use for ordinary meeting-place recommendations, even with these exact stations; use recommend instead. Executes the actual original engine and returns A-D costs, rankings and verification evidence, not live travel times or commercial evidence.",
     "inputSchema": {"type":"object","properties":{
         "weight":{"type":"string","enum":["adjusted","raw"],"default":"adjusted"},
         "test_nonce":{"type":"string","maxLength":64,"description":"Optional caller-provided test identifier echoed in actual response."}

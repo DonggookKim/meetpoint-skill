@@ -63,7 +63,23 @@ PROPERTIES = {
 
 TOOL = {
     "name": "recommend",
-    "description": "Run the original MeetPoint Phase 2 engine for 2-30 explicit Seoul-area subway station origins. Every origin requires a unique id and mode=transit; supply station and/or station_target_id; optional verified lat/lon must be paired. Preserve IDs/order. Default response_detail=compact: all A-D ranked_target_ids refer to result.meeting_regions by target_id; each row has costs in result.origins order, mean, sd and maximum in result.unit. Includes method diagnostics, exact commercial_search_plan and commercial_context when enabled. Use compact for normal recommendations and do not rerun for omitted debug fields. Explicit response_detail=full returns original detailed engine output, which may exceed client limits. Static graph costs are not live journey times. Never substitute stations/modes. Collect actual web evidence separately; pass context token verbatim to attach_commercial. Join patch by region_id; never change travel ranking. Use recommend_fixed only for the fixed regression fixture.",
+    "description": (
+        "Use this when multiple people need a fair or efficient meeting place from different origins "
+        "(약속 장소 추천, 중간 지점, 모임 장소, 이동시간 균형, 공평한 장소, 식사·카페 모임). "
+        "Calculate using the actual MeetPoint engine, not guesses; even the fixed four stations use this tool for ordinary requests. "
+        "Supports 2-30 explicit Seoul-area subway stations, all mode=transit. Supply unique IDs and station and/or station_target_id; "
+        "preserve origin order and paired verified coordinates if supplied. Ask about ambiguous identities or missing required inputs; "
+        "do not substitute stations or unsupported modes (including mixed driving). If unavailable or failed, explain the limitation, no fallback. "
+        "For changed origins, modes or travel options in follow-ups, run recommend anew if supported; never reuse old rankings or context. "
+        "Compact default: resolve A-D ranked_target_ids against result.meeting_regions by target_id; costs follow result.origins order, "
+        "mean/sd/maximum use result.unit. Full only for explicit detailed debugging; no rerun just for omitted diagnostics. "
+        "For meal/cafe or other requested amenities, set commercial purpose/categories, search the returned plan with real web evidence "
+        "and call attach_commercial with the exact token when available; verify correlation, join by region_id, never alter travel ranks. "
+        "Default reply: compare distinct candidates in the user's language by fairness, average/max and each person's estimated minutes; "
+        "qualify mean-cap and partial coverage; C is not necessarily minimum max. Static costs exclude initial wait, access and egress; not live times. "
+        "Explain commercial evidence/limits separately. Hide technical IDs, A-D labels, SD and logs unless explicitly requested; never display token. "
+        "Do not use for single-origin directions, unrelated tasks or explicit fixed regression tests."
+    ),
     "inputSchema": {"type": "object", "required": ["origins"], "properties": PROPERTIES,
                     "additionalProperties": False},
     "annotations": {"title": "Recommend meeting regions", "readOnlyHint": True,

@@ -80,6 +80,28 @@ class CommercialMCPTests(unittest.TestCase):
         return {"context_token": self.token if token is None else token,
                 "commercial": deepcopy(EMPTY if commercial is None else commercial)}
 
+    def test_discovery_and_presentation_metadata(self):
+        # Check the actual advertised tool list, not model selection (client eval is separate).
+        tools = {t["name"]: t for t in rpc("tools/list")["result"]["tools"]}
+        general = tools["recommend"]["description"]
+        fixed = tools["recommend_fixed"]["description"]
+        commercial = tools["attach_commercial"]["description"]
+        for phrase in ("Use this when", "약속 장소", "fair or efficient",
+                       "even the fixed four stations", "run recommend anew",
+                       "no fallback", "Compact default", "Full only",
+                       "Default reply", "not live times", "never display token"):
+            self.assertIn(phrase, general)
+        for phrase in ("explicitly requested", "Never use for ordinary", "use recommend instead"):
+            self.assertIn(phrase, fixed)
+        for phrase in ("real source-linked", "never invent coordinates",
+                       "partial", "unknown", "without rerouting", "never expose the token"):
+            self.assertIn(phrase, commercial)
+        props = tools["recommend"]["inputSchema"]["properties"]
+        self.assertEqual(props["response_detail"]["default"], "compact")
+        self.assertEqual(props["origins"]["items"]["properties"]["mode"]["enum"], ["transit"])
+        self.assertEqual(set(tools["attach_commercial"]["inputSchema"]["required"]),
+                         {"context_token", "commercial"})
+
     def test_protocol_gate_and_disabled_recommend(self):
         def names(enabled, key):
             return [t["name"] for t in rpc("tools/list", enabled=enabled, key=key)["result"]["tools"]]
