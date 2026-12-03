@@ -2,16 +2,16 @@
 
 **한국어** | [English](README_en.md)
 
-여러 출발지에서 이동하는 사람들을 위해 공평하고 효율적인 약속 장소 후보 지역을 찾는 ChatGPT 플러그인이다. Cloudflare MCP Server를 유일한 사용자용 엔진 실행 경로로 개발한다.
+여러 출발지에서 이동하는 사람들을 위해 공평하고 효율적인 약속 장소 후보 지역을 찾는 ChatGPT 플러그인이다. Vercel MCP Server를 유일한 사용자용 엔진 실행 경로로 개발한다.
 
 **현재 버전: v0.2.0 — Phase 2 Provider 통합.** Target 중심 엔진, 6종 Provider, A–D 탐색, 모임 가능 영역 생성 및 ChatGPT 기본 웹 검색을 통한 상권 근거 수집을 통합했다. v0.2.0은 역사적 엔진 Release이며, 범용 MCP 설치·실행 검증 및 공개 배포는 아직 완료하지 않았다.
 
 ## 실행 경로 (2026-12-02)
 
-- **Cloudflare MCP:** 유일한 사용자 실행 경로. 고정 4역 PoC 검증 완료, 범용 입력 및 전체 결과는 #23에서 개발·검증 중이다.
+- **Vercel MCP (Primary):** 유일한 사용자 실행 경로. 고정 4역 PoC 검증 완료, 범용 입력 및 전체 결과는 #23에서 개발·검증 중이다.
 - **기존 Skills-only:** v0.2.0까지의 역사적 배포 방식이며 더 이상 개발·배포·호환성 지원 대상이 아니다. 필요 시 Git History/Release에서 복원한다.
 
-[실행 및 배포 프로세스](docs/EXECUTION_AND_RELEASE.md) · [Cloudflare PoC](serving/cloudflare/README.md) · [정식 지원 #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
+[실행 및 배포 프로세스](docs/EXECUTION_AND_RELEASE.md) · [Vercel 서빙](serving/vercel/README.md) · [Cloudflare 보존](serving/cloudflare/README.md) · [정식 지원 #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
 
 ## 주요 기능
 
@@ -104,7 +104,9 @@ Orchestrator는 제한된 상권 검색 계획을 생성한다(기본값: 중복
 
 ## 설치 및 Runtime
 
-정식 MCP Plugin 패키징 및 설치 Quick Start는 #23의 실제 배포·High/Instant 검증 이후 확정한다. 현재 고정 입력 PoC의 연결 방법 및 개발자 테스트는 [Cloudflare 문서](serving/cloudflare/README.md)를 참조한다. 기존 Skills-only ZIP은 역사적 Release이며 신규 설치 대상으로 안내하지 않는다. 엔진의 직접 CPython 실행과 서버 staging Manifest 검증은 개발·회귀 테스트 및 배포 검증용으로 유지한다. MCP 실패 시 로컬 실행 또는 일반 추천으로 대체하지 않는다.
+2026-12-03: Vercel Hobby를 1차 서빙으로 확정했다. ChatGPT MCP URL: `https://meetpoint-skill-gytg.vercel.app/mcp` (No authentication, 운영자 명시적 허용 시). Cloudflare는 기존 배포 보존 및 대안으로 유지한다. 상권 서명 키 설정 후 Tool 목록 갱신이 필요하다. 결제 카드 미등록 유지, 무료 사용량 보호는 후속 작업. [설정 및 검증](serving/vercel/README.md).
+
+정식 MCP Plugin 패키징 및 설치 Quick Start는 #23의 실제 배포·High/Instant 검증 이후 확정한다. 현재 고정 입력 PoC의 연결 방법 및 개발자 테스트는 [Vercel 문서](serving/vercel/README.md)를 참조한다. 기존 Skills-only ZIP은 역사적 Release이며 신규 설치 대상으로 안내하지 않는다. 엔진의 직접 CPython 실행과 서버 staging Manifest 검증은 개발·회귀 테스트 및 배포 검증용으로 유지한다. MCP 실패 시 로컬 실행 또는 일반 추천으로 대체하지 않는다.
 
 ## 검증 Baseline
 

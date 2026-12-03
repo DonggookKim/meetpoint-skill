@@ -1,0 +1,56 @@
+"""HTTP-level transport, signed commercial and diagnostic parity."""
+import json
+import os
+import unittest
+from unittest.mock import patch
+from app import app, EXPECTED
+from probe import REQUEST,SOURCE
+from debug_probe import FIXTURE_PAGE
+
+KEY="test-only-signing-key-not-for-deployment"
+class ServingTest(unittest.TestCase):
+    def setUp(self):
+        self.c=app.test_client()
+    def rpc(self,method,params=None):
+        return self.c.post("/mcp",json={"jsonrpc":"2.0","id":1,"method":method,"params":params or {}})
+    def call(self,name,args):
+        r=self.rpc("tools/call",{"name":name,"arguments":args})
+        self.assertEqual(r.status_code,200)
+        self.assertFalse(r.json["result"].get("isError"),r.json["result"].get("content"))
+        return json.loads(r.json["result"]["content"][0]["text"])
+    def test_signed_commercial(self):
+        with patch.dict(os.environ,{"MEETPOINT_POC_ALLOW_ANONYMOUS":"true","MEETPOINT_COMMERCIAL_SIGNING_KEY":KEY}):
+            self.assertEqual(self.rpc("initialize").json["result"]["serverInfo"]["name"],"meetpoint-vercel")
+            self.assertEqual({t["name"] for t in self.rpc("tools/list").json["result"]["tools"]},{"recommend","recommend_fixed","attach_commercial"})
+            out=self.call("recommend",dict(REQUEST,commercial_region_budget=1,response_detail="compact"))
+            self.assertEqual(out["ranking_sha256"],EXPECTED)
+            with patch("recommend.run",side_effect=AssertionError("rerouting")):
+                attach=self.call("attach_commercial",{"context_token":out["commercial_context"]["token"],"commercial":{"evidence_kind":"fixture","searches":[],"observations":[]}})
+            for name in ("source_commit","request_id","ranking_sha256"):
+                self.assertEqual(attach[name],out[name])
+            self.assertNotIn("result",attach)
+            self.assertEqual(self.c.post("/mcp",data=json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"pad":"x"*9000}}),content_type="application/json").status_code,413)
+            self.assertEqual(self.c.post("/mcp",data=b"x"*131073,content_type="application/json").status_code,413)
+    def test_debug(self):
+        h={"Authorization":"Bearer "+KEY,"X-MeetPoint-Debug-Id":"a"*32}
+        env={"VERCEL_ENV":"production","MEETPOINT_DEBUG":"true","MEETPOINT_DEBUG_TOKEN":KEY}
+        with patch.dict(os.environ,env):
+            self.assertEqual(self.c.post("/debug/ping",json={},headers=h).status_code,404)
+            self.assertEqual(self.c.get("/graph",headers=h).status_code,404)
+        with patch.dict(os.environ,dict(env,VERCEL_ENV="preview")):
+            self.assertEqual(self.c.post("/debug/ping",json={}).status_code,404)
+            self.assertEqual(self.c.post("/debug/ping",json={},headers=h).json["data"]["catalog_count"],659)
+            self.assertEqual(self.c.get("/graph",headers=h).json["data"]["targets"],659)
+            self.assertEqual(self.c.post("/debug/engine",json={},headers=h).json["data"]["ranking_sha256"],EXPECTED)
+            self.assertEqual(self.c.post("/debug/split/prepared",json={},headers=h).json["status"],"ok")
+            self.assertEqual(self.c.post("/debug/integrated",json={"calls":4},headers=h).json["data"]["ranking_sha256"],EXPECTED)
+            class Fake:
+                status=200
+                headers={}
+                async def text(self): return FIXTURE_PAGE
+            async def transport(*args,**kwargs): return Fake()
+            with patch("app.fixture_transport",transport):
+                self.assertEqual(self.c.post("/debug/integrated_http",json={"calls":4},headers=h).json["status"],"ok")
+            self.assertEqual(self.c.post("/debug/fetch",json={"calls":9},headers=h).status_code,400)
+if __name__=="__main__":
+    unittest.main()

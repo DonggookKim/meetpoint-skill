@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SOURCE = REPO / "skills" / "meetpoint"
 DEST = HERE / "runtime"
-ADAPTERS = ("probe.py", "split_probe.py", "recommend.py", "commercial_mcp.py", "mcp_probe.py")
+ADAPTERS = ("probe.py", "split_probe.py", "recommend.py", "commercial_mcp.py", "mcp_probe.py", "debug_probe.py")
 
 def main():
     commit = os.environ.get("VERCEL_GIT_COMMIT_SHA")
@@ -30,7 +30,7 @@ def main():
             raise ValueError("runtime manifest mismatch: " + name)
         bundle[name] = raw
     for name in ADAPTERS:
-        bundle[name] = (REPO / "serving" / "cloudflare" / "src" / name).read_bytes()
+        bundle[name] = (REPO / "serving" / "common" / name).read_bytes()
     if DEST.exists():
         shutil.rmtree(DEST)
     for name, raw in bundle.items():

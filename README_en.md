@@ -2,16 +2,16 @@
 
 [한국어](README.md) | **English**
 
-A ChatGPT Plugin for finding fair and efficient meeting areas from multiple origins. Cloudflare MCP Server is the sole supported user execution path.
+A ChatGPT Plugin for finding fair and efficient meeting areas from multiple origins. MCP is the sole supported user execution path; Vercel Hobby is the primary serving platform.
 
 **Current version: v0.2.0 — Phase 2 Provider integration.** The target-oriented engine, six Provider roles, A–D search, meeting region generation and native-web commercial evidence are integrated. v0.2.0 is a historical engine release; general MCP installation, execution acceptance and public distribution are not yet verified.
 
 ## Execution paths (2026-12-02)
 
-- **Cloudflare MCP:** sole user execution path. Fixed four-station PoC verified; general input and full results are under development and validation in #23.
+- **Vercel MCP (primary):** sole user execution path. Fixed four-station PoC verified; general input and full results are under development and validation in #23.
 - **Legacy Skills-only:** historical distribution through v0.2.0; no ongoing development, release or backward-compatibility commitment. Recover from Git history or releases only if explicitly needed.
 
-[Execution and release process (Korean)](docs/EXECUTION_AND_RELEASE.md) · [Cloudflare PoC](serving/cloudflare/README.md) · [General support #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
+[Execution and release process (Korean)](docs/EXECUTION_AND_RELEASE.md) · [Vercel serving](serving/vercel/README.md) · [Cloudflare secondary](serving/cloudflare/README.md) · [General support #23](https://github.com/DonggookKim/meetpoint-skill/issues/23)
 
 ## What MeetPoint does
 
@@ -104,7 +104,9 @@ See [meeting regions](docs/MEETING_REGIONS.md) and [commercial evidence](docs/CO
 
 ## Installation and runtime
 
-The MCP Plugin distribution and installation quick start will be finalized after real deployment and High/Instant validation in #23. See [Cloudflare documentation](serving/cloudflare/README.md) for the fixed PoC connection and developer tests. The Skills-only ZIP is historical, not a current installation option. Direct CPython execution and server staging manifest verification remain for development, regression and deployment validation. Never fall back to local Python or generic recommendations when MCP fails.
+2026-12-03: Vercel Hobby selected as primary; existing Cloudflare retained as secondary. Connect `https://meetpoint-skill-gytg.vercel.app/mcp` with No authentication when explicitly enabled. Configure commercial signing and refresh tool metadata. No billing card or new quota protection at this stage. [Deployment and tests](serving/vercel/README.md).
+
+The MCP Plugin distribution and installation quick start will be finalized after real deployment and High/Instant validation in #23. See [Vercel documentation](serving/vercel/README.md) for the fixed PoC connection and developer tests. The Skills-only ZIP is historical, not a current installation option. Direct CPython execution and server staging manifest verification remain for development, regression and deployment validation. Never fall back to local Python or generic recommendations when MCP fails.
 
 ## Validation baseline
 

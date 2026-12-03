@@ -22,7 +22,7 @@ class AuthTest(unittest.TestCase):
             self.assertEqual(self.rpc("tools/list",headers={"Authorization":"Bearer wrong"}).status_code,404)
             self.assertEqual(self.rpc("tools/list",headers={"Authorization":"Bearer "+token}).status_code,200)
     def test_anonymous(self):
-        with patch.dict(os.environ, {"MEETPOINT_POC_ALLOW_ANONYMOUS":"true","MEETPOINT_POC_TOKEN":""}):
+        with patch.dict(os.environ, {"MEETPOINT_POC_ALLOW_ANONYMOUS":"true","MEETPOINT_POC_TOKEN":"","MEETPOINT_COMMERCIAL_SIGNING_KEY":""}):
             init = self.rpc("initialize",{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}})
             self.assertEqual(init.status_code,200)
             self.assertEqual(init.json["result"]["protocolVersion"],"2025-03-26")
