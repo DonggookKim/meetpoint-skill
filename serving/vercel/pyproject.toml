@@ -1,0 +1,11 @@
+[project]
+name = "meetpoint-vercel-poc"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = ["networkx==3.7", "flask==3.1.2"]
+
+[tool.vercel]
+entrypoint = "app:app"
+
+[tool.vercel.scripts]
+build = "python prepare_runtime.py"
