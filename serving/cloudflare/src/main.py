@@ -14,7 +14,7 @@ class Default(WorkerEntrypoint):
             if (getattr(self.env, "MEETPOINT_ENV", "") != "preview" or
                     getattr(self.env, "MEETPOINT_DEBUG", "") != "true"):
                 return Response("Not found", status=404)
-            from debug_probe import handle
+            from debug_worker import handle
             return await handle(request, self.env, stage.removeprefix("debug/"))
         if stage == "mcp":
             # Streamable HTTP stateless JSON response; no SSE or server sessions.

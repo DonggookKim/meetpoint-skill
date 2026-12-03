@@ -9,3 +9,9 @@
 **/__pycache__/
 /results/
 /local.json
+/src/probe.py
+/src/split_probe.py
+/src/recommend.py
+/src/commercial_mcp.py
+/src/mcp_probe.py
+/src/debug_probe.py

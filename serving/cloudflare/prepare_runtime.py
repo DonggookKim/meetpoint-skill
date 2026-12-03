@@ -30,6 +30,9 @@ def main():
     for name in paths:
         shutil.copyfile(SOURCE / name, DEST / name)
     shutil.copyfile(manifest_path, DEST / "runtime-manifest.json")
+    # Platform-independent protocol/probes are staged alongside the verified engine.
+    for name in ("probe.py", "split_probe.py", "recommend.py", "commercial_mcp.py", "mcp_probe.py", "debug_probe.py"):
+        shutil.copyfile(HERE.parent / "common" / name, DEST / name)
     commit = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
     (DEST / "source-commit.txt").write_text(commit + "\n", encoding="utf-8")
     print(f"staged {len(paths)} verified runtime files from {commit}")

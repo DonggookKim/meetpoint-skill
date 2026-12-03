@@ -1,6 +1,6 @@
 # MeetPoint 실행 경로 및 배포 프로세스
 
-상태: 2026-12-02 정책 변경. Cloudflare MCP Server를 유일한 사용자 실행 경로로 채택. 고정 입력 PoC #22 검증 완료, 범용 입력 및 전체 출력 #23 개발·검증 중. 기존 Skills-only 지원 정책은 폐기한다.
+상태: 2026-12-03 Vercel Hobby 1차 서빙 확정. Cloudflare는 기존 배포 보존 및 대안. MCP Server를 유일한 사용자 실행 경로로 유지. 고정 입력 PoC #22 검증 완료, 범용 입력 및 전체 출력 #23 개발·검증 중. 기존 Skills-only 지원 정책은 폐기한다.
 
 ## 실행 경로
 - MCP: 유일한 사용자 실행 경로. GPT는 입력 구조화, 실제 MCP Tool 호출, 웹 상권 근거 수집 및 결과 설명을 담당한다. 서버가 원본 엔진 실행과 필요한 내부 분할을 담당한다.
@@ -15,9 +15,9 @@
 5. 실행 오류나 Tool 부재는 실제 실패로 명시. 엔진 미실행 시 일반 추천으로 대체하지 않는다. 정상 실행의 partial/unsupported 상태는 그대로 표시.
 
 ## 배포
-- 원본 엔진/데이터는 한 곳에서 관리. Cloudflare build에서 Manifest 기반 19개 파일(현재 snapshot 기준) 검증 및 staging. NetworkX와 immutable graph 모듈 초기화. 알고리즘 사전 계산/추가 분할은 필요성 실측 전 보류.
-- PR CI 및 원본 CPython parity → Cloudflare 테스트 브랜치 build → 실제 배포 commit 확인 → HTTP 및 MCP smoke → High/Instant 실제 Plugin 검증 → 리뷰/승인 → 정식 배포 및 MCP Plugin 패키지 생성/버전 호환표/Quick Start 업데이트. 기존 Skills-only 패키징/복원 지원은 대상에서 제외한다.
-- 사용자 확인 기준 현재 Worker는 main 브랜치를 배포 대상으로 사용한다. main 병합은 실제 배포를 유발할 수 있으므로 사전 CI와 리뷰를 거치고 배포 후 revision/HTTP/MCP 검증 및 rollback 경로를 확인한다. Free Plan은 변경하지 않는다.
+- 원본 엔진/데이터는 한 곳에서 관리. Vercel/Cloudflare build에서 동일 Manifest 기반 19개 파일(현재 snapshot 기준)과 serving/common 공통 MCP 코드를 검증·staging. NetworkX와 immutable graph 모듈 초기화. 알고리즘 사전 계산/추가 분할은 필요성 실측 전 보류.
+- PR CI 및 원본 CPython parity → Vercel 테스트 브랜치 build → 실제 배포 commit 확인 → HTTP 및 MCP smoke → High/Instant 실제 Plugin 검증 → 리뷰/승인 → 정식 배포 및 MCP Plugin 패키지 생성/버전 호환표/Quick Start 업데이트. 기존 Skills-only 패키징/복원 지원은 대상에서 제외한다.
+- Vercel 및 기존 Worker는 main 브랜치를 배포 대상으로 사용한다. main 병합은 실제 배포를 유발할 수 있으므로 사전 CI와 리뷰를 거치고 배포 후 revision/HTTP/MCP 검증 및 rollback 경로를 확인한다. Free Plan은 변경하지 않는다.
 - 일반 입력 공개 전 요청 스키마/크기 제한, 접근 정책, 민감한 입력 로그 최소화와 실패 처리 검증. PoC 고정 입력 공개 endpoint와 일반 입력 서비스는 별도 취급.
 
 ## 검증 기준
@@ -28,4 +28,7 @@
 
 - ChatGPT 전송 계약: 일반 recommend는 response_detail=compact로 모든 A–D 순위/비용 및 전체 Commercial Search Plan을 중복 없이 반환한다. 명시적 full은 원본 전체 결과로 회귀 및 디버깅에 사용하며 요청마다 새 실행이다. 원본 Ranking Hash와 signed context는 투영 전 전체 결과 기준. 실제 클라이언트 수신 한계는 별도로 측정한다.
 
-- Discovery and user-facing explanation: [MCP user experience policy](MCP_USER_EXPERIENCE.md) (#29/#30). L1/L2 required; L3 exploratory; changed-input L4 requires a fresh actual call, reselect app when necessary. Refresh client metadata after Worker deployment; portable package changes require separate update. Default ordinary explanation is independent of compact/full transport.
+- Discovery and user-facing explanation: [MCP user experience policy](MCP_USER_EXPERIENCE.md) (#29/#30). L1/L2 required; L3 exploratory; changed-input L4 requires a fresh actual call, reselect app when necessary. Refresh client metadata after MCP deployment; portable package changes require separate update. Default ordinary explanation is independent of compact/full transport.
+
+## 2026-12-03 결정
+Vercel 서울 CPython: recommend CPU 72.997/92.011 ms (handler thread, n=2); Cloudflare 427 ms invocation CPU (n=1). Ranking hash 동일, High 및 Instant 명시 선택 성공(Instant 사용자 보고와 서버 성공 로그; 직접 nonce 조인은 불가). Vercel Hobby 우선, 카드 미등록, quota 보호는 보류. 기존 Cloudflare 10ms 최적화 보류. Commercial 서명 계약 이관은 #32 provenance 해결과 별개. Preview debug는 토큰 필수, Production은 닫힘. 실제 배포·서명 설정·High/Instant commercial 검증 후에만 정식 이관 완료 표시.

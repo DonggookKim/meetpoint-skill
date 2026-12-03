@@ -30,3 +30,13 @@ jobs:
       - run: python serving/cloudflare/test_general_mcp.py
       - run: python serving/cloudflare/test_commercial_mcp.py
       - run: python serving/cloudflare/test_debug_probe.py
+  vercel-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install "networkx==3.7" "flask==3.1.2"
+      - run: python serving/vercel/prepare_runtime.py
+      - run: cd serving/vercel && python -m unittest -v test_auth test_serving
