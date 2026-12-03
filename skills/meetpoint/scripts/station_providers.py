@@ -2,6 +2,8 @@
 import csv
 import hashlib
 import json
+import re
+from datetime import date, datetime, timezone
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,14 +42,20 @@ class TransitGraph:
 class StaticTransitGraphProvider:
     """Immutable snapshot; no web queries, no routing algorithm implementation."""
 
-    def __init__(self, assets=ASSETS):
+    def __init__(self, assets=ASSETS, *, region="kr-seoul", asset_prefix="seoul"):
+        if not re.fullmatch(r"[a-z]{2}-[a-z0-9]+(?:-[a-z0-9]+)*", region):
+            raise ValueError("invalid region identity")
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", asset_prefix):
+            raise ValueError("invalid snapshot prefix")
         self.assets = Path(assets)
+        self.region = region
+        self.asset_prefix = asset_prefix
 
     def load(self):
         nx = _nx()
-        metadata = json.loads((self.assets / "seoul-transit-metadata.json").read_text(encoding="utf-8"))
-        nodes = _csv(self.assets / "seoul-station_nodes.csv", metadata["upstream_git_blob_sha1"])
-        edges = _csv(self.assets / "seoul-station_edges.csv", metadata["graph"]["upstream_git_blob_sha1"])
+        metadata = json.loads((self.assets / (self.asset_prefix + "-transit-metadata.json")).read_text(encoding="utf-8"))
+        nodes = _csv(self.assets / (self.asset_prefix + "-station_nodes.csv"), metadata["upstream_git_blob_sha1"])
+        edges = _csv(self.assets / (self.asset_prefix + "-station_edges.csv"), metadata["graph"]["upstream_git_blob_sha1"])
         by_id = {r["id"]: r for r in nodes}
         if len(by_id) != len(nodes) or len(nodes) != metadata["rows"]:
             raise ValueError("invalid station node count or duplicate id")
@@ -93,7 +101,7 @@ class StaticTransitGraphProvider:
             # Source station codes, not unstable upstream surrogate row IDs.
             # Cross-snapshot identity continuity still requires review.
             anchor = entries[0]
-            identity = "station:kr-seoul:" + anchor["line_key"] + ":" + anchor["station_code"]
+            identity = "station:" + self.region + ":" + anchor["line_key"] + ":" + anchor["station_code"]
             lat = sum(float(r["lat"]) for r in entries)/len(entries)
             lon = sum(float(r["lon"]) for r in entries)/len(entries)
             target = Target(identity, "station", anchor["station_name"],
@@ -109,9 +117,53 @@ class StaticTransitGraphProvider:
         if len(targets) > MAX_CANDIDATES:
             raise ValueError("too many station targets")
         catalog = TargetCatalog(tuple(sorted(targets, key=lambda t: t.target_id)), source,
-                                {"region": "kr-seoul", "coverage": "pinned_snapshot",
+                                {"region": self.region, "coverage": "pinned_snapshot",
                                  "physical_station_mapping": "provisional"})
         return TransitGraph(graph, catalog, mapping, metadata)
+
+
+class RefreshedTransitGraphProvider(StaticTransitGraphProvider):
+    """A periodically acquired, normalized snapshot; no request-time routing API.
+
+    The operator publishes a complete immutable asset set. The existing loader
+    validates its source blobs and graph; only compatible edge semantics apply.
+    """
+    def __init__(self, assets=ASSETS, *, region, max_age_days=7, today=None):
+        super().__init__(assets, region=region, asset_prefix=region)
+        if type(max_age_days) is not int or max_age_days < 1:
+            raise ValueError("invalid snapshot refresh interval")
+        self.max_age_days = max_age_days
+        self.today = today
+
+    def load(self):
+        try:
+            path = self.assets / (self.asset_prefix + "-transit-metadata.json")
+            metadata = json.loads(path.read_text(encoding="utf-8"))
+            if (metadata.get("region") != self.region or
+                    metadata.get("cost_profile") != "subway_etl_v1" or
+                    not metadata.get("license") or not metadata.get("dataset_id") or
+                    not metadata.get("upstream_commit") or not metadata.get("upstream_repo")):
+                raise ValueError("incompatible or untraceable refreshed snapshot")
+            acquired = date.fromisoformat(metadata["acquired_date"])
+            today = self.today or datetime.now(timezone.utc).date()
+            age = (today - acquired).days
+            if age < 0:
+                raise ValueError("future snapshot acquisition date")
+            result = super().load()
+            if dict(result.metadata) != metadata:
+                raise ValueError("snapshot metadata changed during load")
+        except FileNotFoundError as exc:
+            raise ProviderError("regional_snapshot_missing", "regional snapshot unavailable",
+                                region=self.region) from exc
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            raise ProviderError("regional_snapshot_invalid", "regional snapshot failed validation",
+                                region=self.region) from exc
+        freshness = {"provider": "refreshed_snapshot", "region": self.region,
+                     "acquired_date": acquired.isoformat(), "age_days": age,
+                     "max_age_days": self.max_age_days,
+                     "status": "stale" if age > self.max_age_days else "current"}
+        return TransitGraph(result.graph, result.catalog, result.node_to_target,
+                            {**metadata, "freshness": freshness})
 
 
 class StationTargetProvider:
