@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import statistics
 import time
 import uuid
@@ -137,6 +138,15 @@ def summarize(records):
             "client_p50_ms":statistics.median(r["client_elapsed_ms"] for r in rows)})
     return output
 
+def is_preview_base(base):
+    parsed = urlparse(base)
+    # Single DNS label, exact account/Worker suffix, no credentials, ports,
+    # redirects or production URL. Authenticated ping additionally checks env.
+    return (parsed.scheme == "https"
+            and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,45}[a-z0-9])?-meetpoint-skill\.donggookkim7\.workers\.dev",
+                             parsed.netloc) is not None
+            and not (parsed.path or parsed.params or parsed.query or parsed.fragment))
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="command", required=True)
@@ -150,10 +160,8 @@ def main():
     args = p.parse_args()
     if args.command == "run":
         base = args.base.rstrip("/")
-        parsed = urlparse(base)
-        # Fixed preview hostname family; never send debug token to arbitrary hosts.
-        if parsed.scheme != "https" or parsed.netloc != "meetpoint-skill-preview.donggookkim7.workers.dev" or parsed.path or parsed.query or parsed.fragment:
-            p.error("expected the dedicated MeetPoint preview HTTPS base")
+        if not is_preview_base(base):
+            p.error("expected https://<preview>-meetpoint-skill.donggookkim7.workers.dev")
         token = os.environ.get("MEETPOINT_DEBUG_TOKEN","")
         if len(token.encode()) < 32:
             p.error("set MEETPOINT_DEBUG_TOKEN in the environment")
