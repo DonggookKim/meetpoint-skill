@@ -96,6 +96,17 @@ class CommercialMCPTests(unittest.TestCase):
         for phrase in ("real source-linked", "never invent coordinates",
                        "partial", "unknown", "without rerouting", "never expose the token"):
             self.assertIn(phrase, commercial)
+        # These assert advertised client guidance, not independently verified web provenance.
+        for phrase in ("actually call native web search", "Never simulate searches",
+                       "skip attach_commercial", "commercial remains unknown",
+                       "never fake observations", "even without verified coordinates"):
+            self.assertIn(phrase, general)
+        for phrase in ("REQUIRED: actually call native web search",
+                       "Do not call this tool for an unexecuted search",
+                       "Never simulate search", "source URLs, citations",
+                       "Missing verified coordinates alone", "without fake observations",
+                       "does not prove actual web execution"):
+            self.assertIn(phrase, commercial)
         props = tools["recommend"]["inputSchema"]["properties"]
         self.assertEqual(props["response_detail"]["default"], "compact")
         self.assertEqual(props["origins"]["items"]["properties"]["mode"]["enum"], ["transit"])
@@ -239,6 +250,18 @@ class CommercialMCPTests(unittest.TestCase):
             else:
                 row["query_id"] = "missing"
             self.assert_error(self.args(evidence), "invalid_input")
+
+    def test_no_web_evidence_stays_unknown(self):
+        # Empty web evidence is not evidence of a search. Ordinary no-search clients
+        # should skip attach entirely; this verifies existing empty-ingestion semantics.
+        self.assertTrue(all(row["commercial"]["status"] == "unknown"
+                            for row in self.out["meeting_regions"]))
+        reply, data = call("attach_commercial", self.args(dict(EMPTY, evidence_kind="web")))
+        self.assertFalse(reply.get("isError"), data)
+        self.assertEqual(data["commercial_stage"]["searched_regions"], 0)
+        self.assertEqual(data["ranking_sha256"], self.original["ranking_sha256"])
+        self.assertTrue(all(x["commercial"]["status"] == "unknown"
+                            for x in data["commercial_patch"]))
 
     def test_zero_budget(self):
         reply, data = call("recommend", dict(REQUEST, commercial_region_budget=0))

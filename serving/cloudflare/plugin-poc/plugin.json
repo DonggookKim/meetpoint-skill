@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "meetpoint-cloudflare-poc",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Find fair and efficient meeting places for people traveling from different Seoul-area subway stations. 약속 장소·중간 지점 추천 및 식당·카페 상권 비교. Actual remote MeetPoint engine; no local fallback.",
   "repository": "https://github.com/DonggookKim/meetpoint-skill",
   "keywords": [
