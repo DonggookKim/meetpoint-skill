@@ -70,8 +70,8 @@
       "sha256": "5b194d3ce842fca8baf17ded358532e990129430267715428b3544c268853d5b"
     },
     "scripts/station_providers.py": {
-      "bytes": 11971,
-      "sha256": "8740c33279ef6dce09c5a568a2075057ded984c2753151d71f96196c7f1608fa"
+      "bytes": 14991,
+      "sha256": "f38e60e7bbce0a6b34dee5fb6a9159aeb93b9a1e3e321cff3d2ec27f84f97dfb"
     },
     "scripts/target_search.py": {
       "bytes": 11398,
