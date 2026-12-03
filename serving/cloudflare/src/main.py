@@ -10,6 +10,12 @@ class Default(WorkerEntrypoint):
     async def fetch(self, request):
         url = urlparse(request.url)
         stage = url.path.strip("/")
+        if stage == "debug" or stage.startswith("debug/"):
+            if (getattr(self.env, "MEETPOINT_ENV", "") != "preview" or
+                    getattr(self.env, "MEETPOINT_DEBUG", "") != "true"):
+                return Response("Not found", status=404)
+            from debug_probe import handle
+            return await handle(request, self.env, stage.removeprefix("debug/"))
         if stage == "mcp":
             # Streamable HTTP stateless JSON response; no SSE or server sessions.
             origin = request.headers.get("Origin")
