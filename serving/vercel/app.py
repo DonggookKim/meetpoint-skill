@@ -1,4 +1,4 @@
-"""Private benchmark-only Flask adapter. Original MCP engine is unchanged."""
+"""Opt-in anonymous or token-protected benchmark-only Flask adapter. Original MCP engine is unchanged."""
 import hashlib
 import hmac
 import json
@@ -21,6 +21,9 @@ def reply(data, status=200):
     return Response(payload, status=status, content_type="application/json", headers={"Cache-Control":"no-store"})
 
 def authorized():
+    # Only explicit opt-in allows unauthenticated requests for the temporary PoC.
+    if os.getenv("MEETPOINT_POC_ALLOW_ANONYMOUS") == "true":
+        return True
     secret = os.getenv("MEETPOINT_POC_TOKEN", "")
     supplied = request.headers.get("Authorization", "")
     return len(secret.encode()) >= 32 and hmac.compare_digest(supplied.encode(), ("Bearer " + secret).encode())
