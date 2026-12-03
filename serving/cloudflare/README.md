@@ -172,29 +172,41 @@ remain required before production acceptance.
 
 ## Preview-only performance debug tools (#34)
 
-Free-plan CPU optimization precedes Commercial architecture changes (#32). These probes do not optimize the engine, do not change MCP schemas, and do not establish compliance with the 10 ms nominal limit. CPU values are **not** measured by Python timers. A separate Wrangler named environment `preview` is proposed rather than enabling debug on the production Worker; it has its own script name and secrets. It is not Cloudflare's newer branch Preview beta. Production defaults to debug=false; the debug path returns 404 unless both environment flags and a separate >=32-byte runtime secret match. Existing production endpoints are unchanged. No automatic deployment or account change.
+Free-plan CPU optimization precedes Commercial architecture changes (#32). These probes do not optimize the engine, do not change MCP schemas, and do not establish compliance with the 10 ms nominal limit. CPU values are **not** measured by Python timers. The top-level `previews` block configures Cloudflare Worker Previews (Wrangler >=4.135.0), matching Git-linked Workers Builds' `npx wrangler preview` command. Do not use `env.preview` or a separate named Worker. Production defaults to debug=false; the debug path returns 404 unless both environment flags and a separate >=32-byte runtime secret match. Existing production endpoints are unchanged.
 
-From the reviewed PR branch (local checkout, authenticated Wrangler session):
+### Configure Preview secrets (operator, one-time)
+
+In Workers & Pages > meetpoint-skill > Settings > Variables and secrets, select **Previews Base**, not Production, and add a random secret `MEETPOINT_DEBUG_TOKEN` (at least 32 bytes). Do not copy production credentials. Optionally set a separate Preview-only `MEETPOINT_COMMERCIAL_SIGNING_KEY` for signing-cost parity. Base secrets apply to newly created Previews; for an existing Preview set the secret on that Preview individually. Keep the same debug token in your local environment for the benchmark client, never commit or paste it into logs.
+
+Equivalent CLI commands from an authenticated checkout in `serving/cloudflare` (interactive secret input):
+
+```sh
+npx wrangler@4.170.0 preview base-config secret put MEETPOINT_DEBUG_TOKEN
+# For an already-existing Preview instead:
+npx wrangler@4.170.0 preview secret put MEETPOINT_DEBUG_TOKEN --name <preview-name>
+```
+
+### Deploy and smoke test
+
+Git-linked Preview builds use the existing build command `python prepare_runtime.py` and deploy command `npx wrangler preview`; no dashboard command change required. Push a non-production branch containing the fixed `previews` config. Main continues to use the existing Production deployment command. A retry of an old failing commit will not pick up this fix. Read the actual Preview URL from the build output, PR deployment comment, or Dashboard; do not guess its name. The URL must look like `<preview-name>-meetpoint-skill.donggookkim7.workers.dev` (or an immutable deployment URL with that suffix). Preview URLs are public by default; debug endpoints still require the separate token. Existing preview MCP is publicly reachable like the original PoC. Delete the Preview after experiments if not needed.
+
+For a manual test from the intended non-production branch, use the same commands as the build (with authenticated Wrangler, required Python dependencies installed):
 
 ```sh
 cd serving/cloudflare
 python prepare_runtime.py
-uv sync
-uv run pywrangler deploy --env preview
-uv run pywrangler secret put MEETPOINT_DEBUG_TOKEN --env preview
-# Optional: configure a separate preview signing key (not the production secret)
-# uv run pywrangler secret put MEETPOINT_COMMERCIAL_SIGNING_KEY --env preview
+npx wrangler@4.170.0 preview --name perf-debug
 ```
 
-Verify the actual deployed script name is `meetpoint-skill-preview`, not production; verify pywrangler named-environment forwarding in this account before proceeding. If unsupported, stop; do not deploy without --env. Existing Git-linked production builds stay on main. Preview debug calls use an Authorization header; do not commit the token or raw invocation exports. Use a shell environment variable populated securely (not a command-line argument). Existing preview MCP is publicly reachable like the original PoC; debug authentication is separate. Turn preview off/delete it after experiments if not needed.
+Use the actual returned Preview URL for the benchmark; the following host is an example only:
 
 ```sh
-python remote_benchmark.py run --base https://meetpoint-skill-preview.donggookkim7.workers.dev --repeat 1 > benchmark.json
+python remote_benchmark.py run --base https://perf-debug-meetpoint-skill.donggookkim7.workers.dev --repeat 1 > benchmark.json
 # Repeat 5–10 only after first smoke and review of CPU/quota.
 python remote_benchmark.py join benchmark.json invocations.json > benchmark-report.json
 ```
 
-The CLI accepts only that dedicated preview HTTPS host and rejects redirects. It first checks authenticated /debug/ping, then calls the real /mcp recommend (fixed four stations, compact, budget 2) and the stage probes. It sends no real user inputs. Collect Cloudflare Observability > Events/Invocations JSON for the preview script and run time, including failed invocations; $metadata.rayId, $workers.cpuTimeMs, $workers.wallTimeMs, $workers.outcome, scriptVersion are needed. Join matches unique Ray IDs (missing/ambiguous are explicit); for missing IDs e.g. network failure use the debug ID start log and request ID manually. Export enough rows (dashboard can truncate). Do not upload raw headers publicly. Report contains only selected fields. CPU time is null until joined; no on-request remaining CPU claim. Debug logging, input parsing and response serialization are included in invocation CPU, and stage costs are not additive. Cold/warm variation and CPU-limit errors must be recorded. Small samples' P95/P99 are descriptive only.
+The CLI accepts only HTTPS hosts within the exact MeetPoint Preview hostname family, rejects production and redirects, and verifies authenticated preview ping before running the workload. It first checks authenticated /debug/ping, then calls the real /mcp recommend (fixed four stations, compact, budget 2) and the stage probes. It sends no real user inputs. Collect Cloudflare Observability > Events/Invocations JSON for the specific Preview and run time, including failed invocations; $metadata.rayId, $workers.cpuTimeMs, $workers.wallTimeMs, $workers.outcome, scriptVersion are needed. Join matches unique Ray IDs (missing/ambiguous are explicit); for missing IDs e.g. network failure use the debug ID start log and request ID manually. Export enough rows (dashboard can truncate). Do not upload raw headers publicly. Report contains only selected fields. CPU time is null until joined; no on-request remaining CPU claim. Debug logging, input parsing and response serialization are included in invocation CPU, and stage costs are not additive. Cold/warm variation and CPU-limit errors must be recorded. Small samples' P95/P99 are descriptive only.
 
 | Debug POST path | Workload |
 | --- | --- |
@@ -209,4 +221,4 @@ The CLI accepts only that dedicated preview HTTPS host and rejects redirects. It
 
 All fixtures are labeled fixture and cannot be submitted to production through these paths. External fetch is restricted to the exact deployed commit's fixture path, no arbitrary caller URLs, redirects, or keys. This measures real HTTP transport to GitHub, not Kakao/NAVER latency. Cache-control request is advisory; upstream cache state unknown. Per-call timeout is best effort; CPU limit can terminate a request before a result is emitted. Integrated path does not include full production MCP projection/signing/serialization, so it is directional rather than an exact B1 measurement. No actual provider chosen. No CI or Cloudflare result is asserted before observed.
 
-Local tests: `python prepare_runtime.py && python test_debug_probe.py` (same Python/NetworkX pin as existing tests). Docs: https://developers.cloudflare.com/workers/wrangler/environments/ ; https://developers.cloudflare.com/workers/runtime-apis/fetch/ ; https://developers.cloudflare.com/workers/observability/query-builder/
+Local tests: `python prepare_runtime.py && python test_debug_probe.py` (same Python/NetworkX pin as existing tests). Docs: https://developers.cloudflare.com/workers/previews/configuration/ ; https://developers.cloudflare.com/workers/runtime-apis/fetch/ ; https://developers.cloudflare.com/workers/observability/query-builder/

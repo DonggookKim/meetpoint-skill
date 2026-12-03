@@ -9,7 +9,7 @@ from types import SimpleNamespace
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE/"src"))
 import debug_probe as d
-from remote_benchmark import join, summarize
+from remote_benchmark import join, summarize, is_preview_base
 
 class Response:
     status = 200
@@ -18,6 +18,26 @@ class Response:
         return d.FIXTURE_PAGE
 
 class DebugTests(unittest.TestCase):
+    def test_preview_config_and_url(self):
+        config = json.loads((HERE/"wrangler.jsonc").read_text())
+        self.assertEqual(config["vars"]["MEETPOINT_ENV"], "production")
+        self.assertEqual(config["vars"]["MEETPOINT_DEBUG"], "false")
+        self.assertEqual(config["previews"]["vars"]["MEETPOINT_ENV"], "preview")
+        self.assertEqual(config["previews"]["vars"]["MEETPOINT_DEBUG"], "true")
+        self.assertEqual(config["previews"]["vars"]["MEETPOINT_ENABLE_GENERAL"], "true")
+        self.assertNotIn("env", config)
+        suffix = "-meetpoint-skill.donggookkim7.workers.dev"
+        for prefix in ("perf-debug", "abc123", "fix-34-worker-previews"):
+            self.assertTrue(is_preview_base("https://" + prefix + suffix))
+        for url in ("https://meetpoint-skill.donggookkim7.workers.dev",
+                    "https://meetpoint-skill-preview.donggookkim7.workers.dev",
+                    "http://perf" + suffix, "https://perf" + suffix + ".evil.invalid",
+                    "https://evil.invalid@perf" + suffix, "https://perf" + suffix + ":443",
+                    "https://perf" + suffix + "/debug/ping",
+                    "https://perf" + suffix + "?foo=bar",
+                    "https://foo.bar" + suffix):
+            self.assertFalse(is_preview_base(url), url)
+
     def test_gate(self):
         env = SimpleNamespace(MEETPOINT_ENV="preview", MEETPOINT_DEBUG="true", MEETPOINT_DEBUG_TOKEN="x"*32)
         self.assertTrue(d.allowed(env,"Bearer "+"x"*32))
