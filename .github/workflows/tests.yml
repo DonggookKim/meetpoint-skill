@@ -29,3 +29,4 @@ jobs:
       - run: python serving/cloudflare/test_split.py
       - run: python serving/cloudflare/test_general_mcp.py
       - run: python serving/cloudflare/test_commercial_mcp.py
+      - run: python serving/cloudflare/test_debug_probe.py
