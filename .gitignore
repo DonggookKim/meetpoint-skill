@@ -1,3 +1,5 @@
 __pycache__/
 *.py[cod]
 meetpoint.zip
+
+/dist/meetpoint-agensi.zip

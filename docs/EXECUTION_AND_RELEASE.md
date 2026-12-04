@@ -32,3 +32,7 @@
 
 ## 2026-12-03 결정
 Vercel 서울 CPython: recommend CPU 72.997/92.011 ms (handler thread, n=2); Cloudflare 427 ms invocation CPU (n=1). Ranking hash 동일, High 및 Instant 명시 선택 성공(Instant 사용자 보고와 서버 성공 로그; 직접 nonce 조인은 불가). Vercel Hobby 우선, 카드 미등록, quota 보호는 보류. 기존 Cloudflare 10ms 최적화 보류. Commercial 서명 계약 이관은 #32 provenance 해결과 별개. Preview debug는 토큰 필수, Production은 닫힘. 실제 배포·서명 설정·High/Instant commercial 검증 후에만 정식 이관 완료 표시.
+
+## Agensi 무료 Skill-only 실험 배포 예외
+
+일반 사용자용 Vercel MCP 정책은 유지한다. 별도 Agensi preview에 한해 수도권 정적 지하철역 추천을 단일 임시 Python 파일에서 실행하는 Skill-only 패키징을 허용한다. 기존 bundle/chunk 복원이나 MCP 실패 fallback은 부활시키지 않는다. 공통 엔진·데이터·순위 검증을 재사용하며, 상권/실시간/유료 도구는 제외한다. CI 및 실제 대상 agent 검증 전에는 정식 지원으로 표시하지 않는다. [빌드 및 출시 검증](../serving/agensi/README.md).
