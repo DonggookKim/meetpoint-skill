@@ -2,7 +2,7 @@
 import json
 from split_probe import split_run
 from probe import SOURCE
-from recommend import DATASET, SCHEMA_VERSION, TOOL as GENERAL_TOOL, execute as execute_general
+from recommend import DATASET, SCHEMA_VERSION, TOOL as GENERAL_TOOL, execute as execute_general, dataset_catalogs
 from commercial_mcp import TOOL as COMMERCIAL_TOOL, execute as execute_commercial, key_bytes
 from contracts import ProviderError
 
@@ -72,7 +72,7 @@ def dispatch(msg, *, enable_general=False, commercial_key=None):
                                     lambda args: execute_general(args, commercial_key=commercial_key), "recommend")
         if enable_commercial and params.get("name")==COMMERCIAL_TOOL["name"]:
             return dispatch_general(id, params.get("arguments", {}),
-                                    lambda args: execute_commercial(args, commercial_key, DATASET["sha256"]),
+                                    lambda args: execute_commercial(args, commercial_key, DATASET["sha256"], catalog_resolvers=dataset_catalogs()),
                                     "attach_commercial")
         if params.get("name")!=TOOL["name"]:
             return 200,error(id,-32602,"Unknown tool")

@@ -46,11 +46,12 @@ def unb64(value):
     return raw
 
 
-def issue_context(envelope, key, *, now=None):
+def issue_context(envelope, key, *, now=None, targets=None):
     """Sign only identities, region policy and correlation; never include travel rows."""
     secret = key_bytes(key)
     if secret is None:
         return None
+    targets = TARGETS if targets is None else targets
     out = envelope["result"]
     plan = out["commercial_search_plan"]
     selected = out["meeting_regions"]
@@ -59,7 +60,7 @@ def issue_context(envelope, key, *, now=None):
     provider = TargetBufferProvider(radius)
     # Fail closed if the region contract changes; never approximate a future S2-S5.
     for item in selected:
-        if asdict(provider.build(TARGETS[item["target"]["target_id"]])) != item["region"]:
+        if asdict(provider.build(targets[item["target"]["target_id"]])) != item["region"]:
             fail("commercial_context_unsupported", "region cannot be represented by signed S1 context")
     by_id = {x["region"]["region_id"]: i for i, x in enumerate(selected)}
     search_indices = [by_id[x["region_id"]] for x in plan["regions"]]
@@ -102,7 +103,9 @@ def verify_context(token, key, dataset_sha256, *, now=None):
             raise ValueError("unsupported context version")
     except (ValueError, UnicodeError, binascii.Error, TypeError):
         fail("commercial_context_invalid", "invalid or altered context token")
-    if ctx.get("source_commit") != SOURCE or ctx.get("dataset_sha256") != dataset_sha256:
+    allowed = (dataset_sha256,) if isinstance(dataset_sha256, str) else dataset_sha256
+    digest = ctx.get("dataset_sha256")
+    if ctx.get("source_commit") != SOURCE or not isinstance(digest, str) or digest not in allowed:
         fail("commercial_context_stale", "engine or dataset changed; run recommend again")
     current = int(time.time() if now is None else now)
     if not isinstance(ctx.get("iat"), int) or not isinstance(ctx.get("exp"), int) or ctx["exp"] - ctx["iat"] != TTL_SECONDS:
@@ -191,9 +194,12 @@ def validate(value, schema, label):
         raise AssertionError("unsupported transport schema")
 
 
-def execute(args, key, dataset_sha256, *, now=None):
+def execute(args, key, dataset_sha256, *, now=None, catalog_resolvers=None):
     validate(args, TOOL["inputSchema"], "arguments")
-    ctx = verify_context(args["context_token"], key, dataset_sha256, now=now)
+    allowed = dataset_sha256 if catalog_resolvers is None else catalog_resolvers
+    ctx = verify_context(args["context_token"], key, allowed, now=now)
+    dataset_sha256 = ctx["dataset_sha256"]
+    targets = TARGETS if catalog_resolvers is None else catalog_resolvers[dataset_sha256]()
     evidence = args["commercial"]
     for row in evidence["observations"]:
         if ("lat" in row) != ("lon" in row) or ("lat" in row) != ("coordinate_source" in row):
@@ -203,7 +209,7 @@ def execute(args, key, dataset_sha256, *, now=None):
     # Reconstruct only S1 regions from pinned catalog. No origin, route, travel
     # cost, Evaluation, or target search is needed or accepted from the client.
     provider = TargetBufferProvider(ctx["radius_m"])
-    selected = [{"region": asdict(provider.build(TARGETS[tid]))} for tid in ctx["target_ids"]]
+    selected = [{"region": asdict(provider.build(targets[tid]))} for tid in ctx["target_ids"]]
     planned = [selected[i]["region"] for i in ctx["search_indices"]]
     plan = {"purpose": ctx["purpose"], "categories": ctx["categories"],
             "region_budget": ctx["region_budget"], "selected_region_count": len(selected),

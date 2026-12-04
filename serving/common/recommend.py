@@ -2,11 +2,13 @@
 import hashlib
 import json
 import math
+import re
 import sys
 from uuid import uuid4
 
 from probe import ROOT, SOURCE, canonical, ranking_projection
 from split_probe import GRAPH
+from station_providers import RefreshedTransitGraphProvider
 from contracts import ProviderError
 from core import MAX_PARTICIPANTS, MAX_CANDIDATES, R, coord
 from commercial_areas import WebCommercialAreaProvider
@@ -23,6 +25,56 @@ DATASET = {"id": GRAPH.metadata["dataset_id"],
            "sha256": hashlib.sha256(canonical(DATASET_FILES)).hexdigest(),
            "files": DATASET_FILES}
 
+REGION_PATTERN = r"[a-z]{2}-[a-z0-9]+(?:-[a-z0-9]+)*"
+SNAPSHOT_SUFFIXES = ("-station_nodes.csv", "-station_edges.csv", "-transit-metadata.json")
+
+
+def regional_files(region):
+    return {name: MANIFEST["files"][name] for suffix in SNAPSHOT_SUFFIXES
+            if (name := "assets/" + region + suffix) in MANIFEST["files"]}
+
+
+def select_graph(region):
+    """Select an operator-published, manifest-bound snapshot; never fetch live."""
+    files = regional_files(region)
+    if not files and region == "kr-seoul":
+        return GRAPH, DATASET
+    if not files:
+        raise ProviderError("regional_snapshot_missing", "region not supported", region=region)
+    if len(files) != len(SNAPSHOT_SUFFIXES):
+        raise ProviderError("regional_snapshot_invalid", "incomplete regional snapshot", region=region)
+    for name, expected in files.items():
+        try:
+            raw = (ROOT / name).read_bytes()
+        except OSError as exc:
+            raise ProviderError("regional_snapshot_invalid", "missing published asset", region=region) from exc
+        if len(raw) != expected["bytes"] or hashlib.sha256(raw).hexdigest() != expected["sha256"]:
+            raise ProviderError("regional_snapshot_invalid", "published asset digest mismatch", region=region)
+    graph = RefreshedTransitGraphProvider(ROOT / "assets", region=region).load()
+    dataset = {"id": graph.metadata["dataset_id"], "upstream_commit": graph.metadata["upstream_commit"],
+               "sha256": hashlib.sha256(canonical(files)).hexdigest(), "files": files,
+               "region": region, "freshness": graph.metadata["freshness"]}
+    return graph, dataset
+
+
+def dataset_catalogs():
+    """Resolve signed context only against published datasets in this revision."""
+    catalogs = {DATASET["sha256"]: lambda: {t.target_id: t for t in GRAPH.catalog.targets}}
+    suffix = "-transit-metadata.json"
+    for name in MANIFEST["files"]:
+        if not name.startswith("assets/") or not name.endswith(suffix):
+            continue
+        region = name[len("assets/"):-len(suffix)]
+        if not re.fullmatch(REGION_PATTERN, region):
+            continue
+        files = regional_files(region)
+        if len(files) == len(SNAPSHOT_SUFFIXES):
+            digest = hashlib.sha256(canonical(files)).hexdigest()
+            catalogs[digest] = lambda region=region: {
+                t.target_id: t for t in select_graph(region)[0].catalog.targets}
+    return catalogs
+
+
 def string_schema(limit):
     return {"type": "string", "minLength": 1, "maxLength": limit}
 
@@ -30,6 +82,8 @@ def integer_schema(low, high):
     return {"type": "integer", "minimum": low, "maximum": high}
 
 PROPERTIES = {
+    "region": {"type": "string", "maxLength": 64, "default": "kr-seoul",
+               "description": "Regional transit network ID. Only published snapshots are supported; default kr-seoul."},
     "workflow": {"type": "string", "enum": ["target_catalog"]},
     "provider": {"type": "string", "enum": ["subway_etl_graph"]},
     "target_provider": {"type": "string", "enum": ["station"]},
@@ -67,7 +121,7 @@ TOOL = {
         "Use this when multiple people need a fair or efficient meeting place from different origins "
         "(약속 장소 추천, 중간 지점, 모임 장소, 이동시간 균형, 공평한 장소, 식사·카페 모임). "
         "Calculate using the actual MeetPoint engine, not guesses; even the fixed four stations use this tool for ordinary requests. "
-        "Supports 2-30 explicit Seoul-area subway stations, all mode=transit. Supply unique IDs and station and/or station_target_id; "
+        "Supports 2-30 explicit subway stations within one published regional network, all mode=transit. Default kr-seoul. Specify region for other networks; unavailable regions return an explicit error. Supply unique IDs and station and/or station_target_id; "
         "preserve origin order and paired verified coordinates if supplied. Ask about ambiguous identities or missing required inputs; "
         "do not substitute stations or unsupported modes (including mixed driving). If unavailable or failed, explain the limitation, no fallback. "
         "For changed origins, modes or travel options in follow-ups, run recommend anew if supported; never reuse old rankings or context. "
@@ -102,6 +156,9 @@ def validate(args):
     """Validate transport limits; defer station resolution and engine semantics to the engine."""
     if not isinstance(args, dict) or set(args) - PROPERTIES.keys():
         invalid("unknown or invalid arguments")
+    region = args.get("region", "kr-seoul")
+    if not isinstance(region, str) or len(region) > 64 or not re.fullmatch(REGION_PATTERN, region):
+        invalid("invalid region identity")
     rows = args.get("origins")
     if not isinstance(rows, list) or not 2 <= len(rows) <= MAX_PARTICIPANTS:
         invalid("expected 2-30 participants")
@@ -156,7 +213,7 @@ def validate(args):
         invalid("invalid explicit mean cap/reference policy combination")
     WebCommercialAreaProvider(purpose=args.get("commercial_purpose", "general meeting"),
                               categories=args.get("commercial_categories", ["restaurant", "cafe"]))
-    request = {k: v for k, v in args.items() if k not in ("test_nonce", "response_detail")}
+    request = {k: v for k, v in args.items() if k not in ("test_nonce", "response_detail", "region")}
     request.update(workflow="target_catalog", provider="subway_etl_graph", target_provider="station")
     return request
 
@@ -209,21 +266,22 @@ def compact_result(output):
 
 def execute(args, *, commercial_key=None):
     request = validate(args)
-    output = run(request, transit_graph=GRAPH)
+    graph, dataset = select_graph(args.get("region", "kr-seoul"))
+    output = run(request, transit_graph=graph)
     envelope = {
         "schema_version": SCHEMA_VERSION,
         "status": "ok",
         "source_commit": SOURCE,
         "runtime": {"version": "cloudflare-mcp-phase2-v1", "python": sys.version.split()[0], "platform": sys.platform,
                     "manifest_sha256": hashlib.sha256(MANIFEST_BYTES).hexdigest()},
-        "dataset": DATASET,
+        "dataset": dataset,
         "request_id": str(uuid4()),
         "test_nonce": args.get("test_nonce", ""),
         "response_detail": args.get("response_detail", "compact"),
         "ranking_sha256": hashlib.sha256(canonical(ranking_projection(output))).hexdigest(),
         "result": output,
     }
-    context = issue_context(envelope, commercial_key)
+    context = issue_context(envelope, commercial_key, targets={t.target_id: t for t in graph.catalog.targets})
     if context is not None:
         envelope["commercial_context"] = context
     # Sign and hash the original full output before any transport projection.
