@@ -24,6 +24,40 @@
 - 공개 페이지를 로그아웃 상태에서 확인하고 포털의 Verify Domain을 실행한다.
 - 페이지 단독 테스트: `python3 -m unittest discover -s serving/vercel -p test_public_pages.py -v`.
 
+## 개인정보처리방침 검토 근거 (2026-12-05)
+
+- 유사 서비스: [Senaro stateless calculator](https://senaro.ai/mcp-privacy.html),
+  [Safrow Labs MCP apps](https://safrow.com/mcp/privacy-policy),
+  [Byway travel MCP](https://www.byway.travel/legal/mcp-policies),
+  [MCP Tool](https://mcp-tool.com/privacy),
+  [MetricDuck](https://www.metricduck.com/mcp/privacy).
+  문구를 복제하지 않고 입력·로그·클라이언트·권리행사 구분만 참고했다.
+- 기준: [OpenAI App Developer Terms](https://openai.com/policies/developer-apps-terms/),
+  [Security & Privacy](https://developers.openai.com/plugins/guides/security-privacy),
+  [MCP review](https://developers.openai.com/plugins/deploy/app-review),
+  [MCP metadata reference](https://developers.openai.com/plugins/reference),
+  [개인정보 보호법](https://www.law.go.kr/법령/개인정보보호법),
+  [개인정보위 작성지침 목록 (2026.4.)](https://pipc.go.kr/np/cop/bbs/selectBoardList.do?bbsId=BS217).
+- 코드 기준: `serving/vercel/app.py`, `serving/common/mcp_probe.py`,
+  `recommend.py`, `commercial_mcp.py`. 자체 DB·요청 이력 저장 없음;
+  요청/응답 전문 기록 의도 없음, 기술 로그와 상권 문맥(1시간 유효)은 구분.
+  클라이언트의 선택적 _meta는 도착할 수 있지만 현재 도구 실행에 사용/저장하지 않음.
+  오류·디버그·호스팅 로그의 실제 동작을 출시 대상 버전으로 재검증.
+- 호스팅: [Runtime Logs](https://vercel.com/docs/logs/runtime) Hobby 1시간,
+  [Tracing](https://vercel.com/changelog/vercel-tracing-is-now-generally-available)
+  Hobby trace 3일(해당 기능 사용 여부 미확인),
+  [Privacy Notice](https://vercel.com/legal/privacy-notice),
+  [Terms](https://vercel.com/legal/terms), [DPA](https://vercel.com/legal/dpa).
+  서울 실행 리전만으로 국외 처리 부재를 보장하지 않음.
+  DPA는 Enterprise 적용 문구가 있으므로 Hobby 계약 및 적용 근거를 확인할 것.
+- 출시 전 확정: 실제 운영자/개인정보 문의 담당 및 비공개 연락처, 시행일,
+  법적 처리 근거, 실제 Vercel 계층별 데이터·로그 보존·삭제·수탁/국외 이전 조건
+  (해당 시 국가, 수신자 및 연락처, 정보 항목, 시기·방법, 목적·보유기간,
+  법적 근거, 거부 방법·영향), 개인정보 문의 처리와 보존 기준,
+  지원 대상 연령 및 아동 관련 의무가 적용되는지, 최종 공개 도구 입력·출력·로그 대조.
+  문의 채널이 생기면 문의 내용·연락처 처리와 보유기간도 명시한다.
+  별도 개인정보 저장 시스템은 추가하지 않는다. 초안은 법률 검토 및 사실 확인 후 확정.
+
 ## ZIP 빌드
 
 승인된 게시자 이름, 공개 HTTPS 페이지 네 곳, 실제 녹화 URL, 정사각형 PNG 아이콘을 준비한다.

@@ -24,6 +24,13 @@ class PublicPagesTest(unittest.TestCase):
                 self.assertNotIn("Set-Cookie", response.headers)
                 self.assertEqual(self.client.post(path).status_code, 405)
 
+    def test_privacy_draft_distinguishes_storage_and_hosting(self):
+        body = self.client.get("/privacy").get_data(as_text=True)
+        for phrase in ("Review draft", "stateless service", "one-hour validity",
+                       "Runtime Logs retention is one hour", "international transfers",
+                       "private rights-request contact", "does not guarantee"):
+            self.assertIn(phrase, body)
+
     def test_challenge_is_exact(self):
         with patch.dict(os.environ, {"MEETPOINT_OPENAI_APPS_CHALLENGE": "test-token_123"}):
             response = self.client.get("/.well-known/openai-apps-challenge")
