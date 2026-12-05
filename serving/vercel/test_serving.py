@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from app import app, EXPECTED
 from probe import REQUEST,SOURCE,ROOT
-from recommend import MANIFEST, DATASET
+from recommend import MANIFEST, DATASET, select_graph
 from debug_probe import FIXTURE_PAGE
 
 KEY="test-only-signing-key-not-for-deployment"
@@ -28,7 +28,10 @@ class ServingTest(unittest.TestCase):
             self.assertEqual(self.rpc("initialize").json["result"]["serverInfo"]["name"],"meetpoint-vercel")
             self.assertEqual({t["name"] for t in self.rpc("tools/list").json["result"]["tools"]},{"recommend","recommend_fixed","attach_commercial"})
             out=self.call("recommend",dict(REQUEST,commercial_region_budget=1,response_detail="compact"))
-            self.assertEqual(out["ranking_sha256"],EXPECTED)
+            self.assertEqual(out["dataset"]["id"], "kr-seoul-enriched-20261205")
+            self.assertNotEqual(out["dataset"]["sha256"], DATASET["sha256"])
+            self.assertEqual(out["ranking_sha256"], self.call("recommend",dict(REQUEST,region="kr-seoul"))["ranking_sha256"])
+            self.assertEqual(self.call("recommend_fixed",{})["ranking_sha256"], EXPECTED)
             with patch("recommend.run",side_effect=AssertionError("rerouting")):
                 attach=self.call("attach_commercial",{"context_token":out["commercial_context"]["token"],"commercial":{"evidence_kind":"fixture","searches":[],"observations":[]}})
             for name in ("source_commit","request_id","ranking_sha256"):
@@ -43,7 +46,9 @@ class ServingTest(unittest.TestCase):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "assets").mkdir()
-            files = dict(MANIFEST["files"])
+            # Isolate the legacy fallback and synthetic regional fixture.
+            files = {name: item for name,item in MANIFEST["files"].items()
+                     if not name.startswith("assets/kr-seoul-")}
             meta = json.loads((ROOT / "assets/seoul-transit-metadata.json").read_text(encoding="utf-8"))
             meta.update(region=region, cost_profile="subway_etl_v1",
                         dataset_id="synthetic-test-only",
@@ -80,6 +85,34 @@ class ServingTest(unittest.TestCase):
                 self.assertEqual(error_code(dict(REQUEST, region="../bad")), "invalid_input")
                 (root / ("assets/" + region + "-station_nodes.csv")).write_bytes(b"corrupt")
                 self.assertEqual(error_code(dict(REQUEST, region=region)), "regional_snapshot_invalid")
+    def test_enriched_seoul(self):
+        from collections import Counter
+        from split_probe import GRAPH as baseline
+        graph,dataset=select_graph("kr-seoul")
+        self.assertEqual(dataset["id"],"kr-seoul-enriched-20261205")
+        self.assertEqual(set(graph.graph.nodes),set(baseline.graph.nodes))
+        self.assertEqual(set(graph.graph.edges),set(baseline.graph.edges))
+        self.assertEqual(graph.node_to_target,baseline.node_to_target)
+        counts=Counter(e["source"] for _,_,e in graph.graph.edges(data=True))
+        self.assertEqual(counts["OPERATOR_ESTIMATED"],144)
+        self.assertEqual(counts["DISTANCE_ESTIMATED"],262)
+        self.assertEqual(counts["WALK_ESTIMATED"],10)
+        self.assertEqual(counts["ESTIMATED"],328)
+        for a,b,e in graph.graph.edges(data=True):
+            self.assertGreater(e["raw"],0)
+            self.assertGreaterEqual(e["adjusted"],0)
+            if e["source"]=="WALK_ESTIMATED":
+                self.assertEqual(e["raw"]-e["adjusted"],180)
+        env={"MEETPOINT_POC_ALLOW_ANONYMOUS":"true","MEETPOINT_COMMERCIAL_SIGNING_KEY":KEY}
+        with patch.dict(os.environ,env):
+            for weight in ("raw","adjusted"):
+                out=self.call("recommend",dict(REQUEST,graph_weight=weight,commercial_region_budget=1))
+                self.assertEqual(out["dataset"]["sha256"],dataset["sha256"])
+                self.assertTrue(out["result"]["meeting_regions"])
+                attach=self.call("attach_commercial",{"context_token":out["commercial_context"]["token"],
+                     "commercial":{"evidence_kind":"fixture","searches":[],"observations":[]}})
+                self.assertEqual(attach["dataset_sha256"],dataset["sha256"])
+                self.assertEqual(attach["ranking_sha256"],out["ranking_sha256"])
     def test_debug(self):
         h={"Authorization":"Bearer "+KEY,"X-MeetPoint-Debug-Id":"a"*32}
         env={"VERCEL_ENV":"production","MEETPOINT_DEBUG":"true","MEETPOINT_DEBUG_TOKEN":KEY}
