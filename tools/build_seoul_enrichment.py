@@ -197,6 +197,7 @@ def build():
     manifest=json.loads(MANIFEST.read_text(encoding="utf-8"))
     for name,b in outputs.items():
         manifest["files"][name]={"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+    manifest["files"] = dict(sorted(manifest["files"].items()))
     return {**{ROOT/"skills/meetpoint"/k:v for k,v in outputs.items()},
             AUDIT:audit_out,MANIFEST:(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n").encode()},meta
 
