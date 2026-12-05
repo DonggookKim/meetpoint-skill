@@ -70,12 +70,24 @@
       "sha256": "5b194d3ce842fca8baf17ded358532e990129430267715428b3544c268853d5b"
     },
     "scripts/station_providers.py": {
-      "bytes": 14991,
-      "sha256": "f38e60e7bbce0a6b34dee5fb6a9159aeb93b9a1e3e321cff3d2ec27f84f97dfb"
+      "bytes": 15061,
+      "sha256": "d3ece8d3779ea5339d2ee225f002c953b8f5b944e1904aaf227e775edab6a106"
     },
     "scripts/target_search.py": {
       "bytes": 11398,
       "sha256": "ade2c8d722b8334f0cfbd835761fe6956c9cb3917d6cc4781c58056d15d85119"
+    },
+    "assets/kr-seoul-station_nodes.csv": {
+      "bytes": 44622,
+      "sha256": "da3f0a265562e18b510b1634168acc5753cde522d2a3f53978e91ea7d46f3918"
+    },
+    "assets/kr-seoul-station_edges.csv": {
+      "bytes": 59672,
+      "sha256": "31c023dbf3dca082df88e146a38c4f8a03abe7f78b7a05cc41eb658055f2493e"
+    },
+    "assets/kr-seoul-transit-metadata.json": {
+      "bytes": 2904,
+      "sha256": "bd3c6b785837e473482e425c08763594c158f5feab7a2da6d865b8809323cb4e"
     }
   }
 }
