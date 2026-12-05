@@ -1,0 +1,57 @@
+{
+  "dataset_id": "kr-seoul-enriched-20261205",
+  "status": "experimental_static_enriched_graph",
+  "acquired_date": "2026-12-05",
+  "upstream_file_commit_date": "2026-08-21",
+  "source_data_as_of": null,
+  "upstream_repo": "https://github.com/minseok852/subway-etl",
+  "upstream_commit": "94d33a0e809f9afbd2f7c3829e88acbae1ca8e6a",
+  "upstream_path": "output/station_nodes.csv",
+  "upstream_git_blob_sha1": "5a9b95f13632b7351815df20ca7829c1603603d8",
+  "license": "Baseline KOGL Type 1; public data catalog unrestricted; operator numeric evidence with attribution, individual terms unconfirmed.",
+  "rows": 801,
+  "line_count": 25,
+  "record_type": "station_line_node",
+  "refresh_months": [
+    6,
+    12
+  ],
+  "runtime_enabled": true,
+  "graph": {
+    "edges": 1900,
+    "upstream_path": "output/station_edges.csv",
+    "upstream_git_blob_sha1": "8946b9476077532e89f22cd00c31ccbe651cb2a1",
+    "status": "experimental_enriched",
+    "cost_basis": "same baseline arrival-to-arrival and transfer penalty profile; new evidence estimates",
+    "runtime_enabled": true,
+    "snapshot_git_blob_sha1": "fe7213da1c609adab3b19d373ce585dbf6564067"
+  },
+  "attribution": "Derived by minseok852/subway-etl from public data released under KOGL Type 1 by Seoul Metro and Korean public authorities: urban railway station and line standard data, train timetables, interstation times/distances, and transfer times/distances. Sources: https://www.data.go.kr and https://data.seoul.go.kr. Some GTX-A coordinates use Wikidata (CC0) or operator data; see upstream etl/manual_edges.py. Data is not represented as a current official timetable. Enrichment: Incheon Transit Corporation, Shinbundang operator, Seoul Metro, National Railroad Authority via data.go.kr and data.seoul.go.kr; per-edge source in audit.",
+  "license_url": "https://github.com/minseok852/subway-etl/blob/94d33a0e809f9afbd2f7c3829e88acbae1ca8e6a/LICENSE",
+  "region": "kr-seoul",
+  "cost_profile": "subway_etl_v1",
+  "enrichment": {
+    "source_manifest": "data/transit/official-source-evidence-manifest.json",
+    "audit": "data/transit/kr-seoul/evidence/graph-enrichment-audit.csv",
+    "updated_edges": 416,
+    "counts": {
+      "OPERATOR_ESTIMATED": 144,
+      "DISTANCE_ESTIMATED": 262,
+      "WALK_ESTIMATED": 10
+    },
+    "skipped_attempts": {
+      "OPERATOR_ESTIMATED": 544,
+      "DISTANCE_ESTIMATED": 24
+    },
+    "sources": [
+      "arex-interstation-distance-20260630.cp949.csv",
+      "gyeonggang-interstation-distance-20260630.cp949.csv",
+      "gyeongui-jungang-interstation-distance-20260630.cp949.csv",
+      "incheon-operator-segment-times-20261205.csv",
+      "seoul-metro-transfer-distance-official-20260831.csv",
+      "shinbundang-operator-directional-times-20261205.csv",
+      "suin-bundang-interstation-distance-20260630.cp949.csv"
+    ],
+    "costs": "representative static estimates; not actual/live travel times"
+  }
+}
