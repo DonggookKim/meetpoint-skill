@@ -55,7 +55,8 @@ class StaticTransitGraphProvider:
         nx = _nx()
         metadata = json.loads((self.assets / (self.asset_prefix + "-transit-metadata.json")).read_text(encoding="utf-8"))
         nodes = _csv(self.assets / (self.asset_prefix + "-station_nodes.csv"), metadata["upstream_git_blob_sha1"])
-        edges = _csv(self.assets / (self.asset_prefix + "-station_edges.csv"), metadata["graph"]["upstream_git_blob_sha1"])
+        edges = _csv(self.assets / (self.asset_prefix + "-station_edges.csv"),
+                     metadata["graph"].get("snapshot_git_blob_sha1", metadata["graph"]["upstream_git_blob_sha1"]))
         by_id = {r["id"]: r for r in nodes}
         if len(by_id) != len(nodes) or len(nodes) != metadata["rows"]:
             raise ValueError("invalid station node count or duplicate id")
