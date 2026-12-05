@@ -19,7 +19,10 @@ from commercial_mcp import MAX_REQUEST_BYTES, key_bytes
 from split_probe import SPLIT_PATHS, split_run
 import debug_probe as debug
 
+from public_pages import public_pages
+
 app = Flask(__name__)
+app.register_blueprint(public_pages)
 app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES
 EXPECTED = "aba6428da6fb0657c3db98fb8755cbb02a9c7d706ecbfc5d9faf93db809223a4"
 
