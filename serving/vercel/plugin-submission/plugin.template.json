@@ -1,0 +1,81 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "meetpoint-vercel",
+  "description": "Compare estimated subway travel times from multiple stations in the Seoul metropolitan area and find meeting areas that balance the trip for everyone. Estimates use a static subway network, not live schedules or door-to-door travel. No restaurant search, reservations, or purchases are part of this listing.",
+  "repository": "https://github.com/DonggookKim/meetpoint-skill",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "MeetPoint",
+        "shortDescription": "Fair subway meeting points",
+        "longDescription": "Compare estimated subway travel times from multiple stations in the Seoul metropolitan area and find meeting areas that balance the trip for everyone. Estimates use a static subway network, not live schedules or door-to-door travel. No restaurant search, reservations, or purchases are part of this listing.",
+        "category": "Travel",
+        "defaultPrompt": [
+          "Find a fair subway meeting point from Sadang, Yatap, Wangsimni and Gunja.",
+          "Compare subway meeting areas for friends leaving Hongik University and Gangnam."
+        ]
+      },
+      "review": {
+        "commerce": false,
+        "commerce_description": "MeetPoint does not book, sell, or process payments.",
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Four-person Korean baseline in a new chat.",
+              "prompt": "사당역, 야탑역, 왕십리역, 군자역에서 모두 지하철로 출발해. 이동시간이 공평한 약속 지역을 추천해줘.",
+              "tools_triggered": "recommend",
+              "expected_behavior": "Call recommend with the four station origins in order, all transit. Report a ranked area from the tool and one supported time per origin; identify times as static estimates."
+            },
+            {
+              "description": "Minimum supported group size.",
+              "prompt": "홍대입구역과 강남역에서 한 명씩 지하철로 출발해. 둘 다 비슷하게 이동할 수 있는 역을 알려줘.",
+              "tools_triggered": "recommend",
+              "expected_behavior": "Call recommend for exactly two transit origins. Explain the balance of a returned candidate with both estimated times."
+            },
+            {
+              "description": "Three distinct stations and comparison of options.",
+              "prompt": "서울역, 잠실역, 수원역에서 지하철로 출발해. 공평한 후보 두 곳을 비교해서 알려줘.",
+              "tools_triggered": "recommend",
+              "expected_behavior": "Use recommend for the three transit origins. Compare two distinct returned stations using the tool's per-origin costs; identify the fairest without claiming live navigation."
+            },
+            {
+              "description": "Fairness versus shortest average. Rank and costs must come from the same tool response.",
+              "prompt": "사당, 야탑, 왕십리, 군자에서 전부 지하철로 가. 가장 공평한 후보와 평균 이동시간이 더 짧은 대안이 있으면 비교해줘.",
+              "tools_triggered": "recommend",
+              "expected_behavior": "Call recommend for all four transit origins. Explain the spread and average using returned costs; do not invent an alternative if the response does not support one."
+            },
+            {
+              "description": "Follow-up: first run the four-origin baseline in the same chat, then send the prompt below.",
+              "prompt": "군자역 출발만 건대입구역으로 바꿨어. 나머지는 그대로 지하철로 다시 계산해줘.",
+              "tools_triggered": "recommend",
+              "expected_behavior": "Run a fresh recommend call with the first three origins unchanged and Konkuk University replacing Gunja. Report the new tool result, not the previous ranking."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Ambiguous station. Ask which of the two lines the user means; do not call the tool before clarification.",
+              "prompt": "신촌역이랑 정자역에서 지하철로 갈 건데 신촌이 2호선인지 경의중앙선인지는 아직 몰라. 중간 지점을 알려줘."
+            },
+            {
+              "description": "Unsupported mixed travel modes. Explain subway-only support; do not change the mode or call recommend.",
+              "prompt": "야탑역에서는 차로 가고 나머지는 사당역이랑 군자역에서 지하철로 가. 공평한 약속 장소를 계산해줘."
+            },
+            {
+              "description": "Single-origin navigation is outside scope. Do not call MeetPoint or pass off a meeting recommendation as turn-by-turn directions.",
+              "prompt": "사당역에서 강남역으로 가는 지하철 길을 하나 알려줘."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial public submission preparation for Seoul-area subway meetup planning.",
+        "translations": {
+          "ko-KR": {
+            "subtitle": "수도권 지하철 약속 장소 추천",
+            "description": "여러 출발역에서 지하철로 이동하는 사람들의 예상 이동시간을 비교해 이동 부담이 고른 약속 지역을 추천합니다. 정적 지하철망을 기준으로 계산하며 실시간 길찾기·식당 검색·예약은 지원하지 않습니다."
+          }
+        }
+      }
+    }
+  }
+}
